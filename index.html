@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공유지의 비극 시뮬레이션</title>
+<meta name="claude:search" content="바다 위 육각 타일 섬 네 개에서, 네 마을이 같은 숲을 서로 다른 규칙(규칙 없음, 사유재산, 정부 관리, 공동체 자치)으로 쓰며 100년을 보내는 3D 사회실험 시뮬레이션. 욕심과 숲 회복 속도를 바꾸고 가뭄·산불·이주민 사건을 일으켜 숲, 인구, 배고픈 사람의 변화를 비교하고, 같은 설정을 여러 판 반복해 경향을 본다. 하딘의 공유지의 비극과 오스트롬의 공유자원 자치 이론을 바탕으로 한 중학생용 경제 수업 교구.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#18212b,#e8eef4);--soft:light-dark(#5b6773,#9fb0c0);--line:light-dark(#dfe5ea,#26323e);--panel:light-dark(#f3f6f8,#16212c);--accent:#ff7a1a;
+--free:#f08c2e;--private:#3b7ddd;--gov:#9b6bd6;--comm:#17a673}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;letter-spacing:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 0}
+header.top h1{margin:0;font-size:32px;line-height:1.05}
+header.top p{margin:0;color:var(--soft);font-size:15px;flex:1 1 280px}
+/* stage */
+#stage{display:grid;grid-template-rows:auto 1fr;height:min(78vh,760px);min-height:520px;border-radius:18px;overflow:hidden;background:linear-gradient(#1f6f8f,#3f9cbf 55%,#6cc0db)}
+#view{position:relative;min-height:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:18px}
+#cards{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:8px;padding:10px 10px 0;position:relative;z-index:2}
+.card{background:rgba(10,24,34,.82);color:#fff;border-radius:12px;padding:8px 11px;border-top:5px solid var(--c);font-size:14px;line-height:1.45}
+.card.hide{display:none}
+.card .hd{display:flex;align-items:center;gap:6px}
+.card .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.card input.nm{flex:1;background:transparent;border:0;border-bottom:1px dashed rgba(255,255,255,.35);font-family:Jua,sans-serif;font-size:21px;color:#fff;padding:0 2px;width:100%}
+.card input.nm:focus{border-bottom-color:#fff;outline:none;background:rgba(255,255,255,.08)}
+.card .rule{color:#c6d2dd;font-size:12.5px;margin:1px 0 4px}
+.card .paper{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);border-radius:8px;padding:3px 7px;font-size:12.5px;min-height:30px}
+.card .paper:hover{background:rgba(255,255,255,.2)}
+.card .stats{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:0 8px}
+@media(max-width:1000px){.card .rule{display:none}}
+.card .stats b{font-weight:700;font-size:15px}
+.card .state{margin-top:3px;font-size:13px;color:#ffd7b0;min-height:1em}
+.card .big{font-family:Jua,sans-serif;font-size:24px;line-height:1}
+#year{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-family:Jua,sans-serif;font-size:44px;line-height:1;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
+#banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0f5132;color:#fff;font-family:Jua,sans-serif;font-size:22px;padding:8px 18px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:80%}
+#banner.on{opacity:1}
+#banner.bad{background:#8a2b12}
+@media(max-width:1100px){.card .stats{grid-template-columns:auto 1fr}.card .paper span{display:none}.card input.nm{font-size:18px}}
+@media(max-width:760px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{font-size:12.5px;padding:6px 8px}.card input.nm{font-size:17px}#year{font-size:30px}.card .paper span{display:none}}
+/* controls */
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;margin:14px 0}
+.box{background:var(--panel);border-radius:14px;padding:12px 14px}
+.box h3{margin:0 0 8px;font-size:19px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:500}
+.btn:hover{border-color:var(--soft)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;min-width:104px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:500}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+.chk:has(input:checked){border-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;padding:0 12px;border:0;background:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.sl{display:grid;grid-template-columns:7.5em 1fr 3.2em;gap:10px;align-items:center;margin:6px 0}
+.sl input{width:100%;accent-color:var(--accent);height:28px}
+.sl output{font-weight:700;text-align:right}
+.hint{color:var(--soft);font-size:13.5px;margin:6px 0 0}
+#seed{width:7.5em;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
+/* charts */
+section.sec{margin:26px 0}
+section.sec h2{font-size:30px;line-height:1.1;margin:0 0 6px}
+section.sec > p.lead{margin:0 0 12px;color:var(--soft);max-width:70ch}
+.chart{position:relative;height:260px;background:var(--panel);border-radius:14px}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0;font-size:14px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.tabs{margin-bottom:8px}
+/* epoch result */
+.ep{display:grid;gap:8px;margin-top:12px}
+.eprow{display:grid;grid-template-columns:8.5em 1fr;gap:10px;align-items:center;background:var(--panel);border-radius:12px;padding:10px 12px}
+.eprow .nm{font-family:Jua,sans-serif;font-size:19px;display:flex;align-items:center;gap:6px}
+.eprow .nm::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c)}
+.mets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px 18px}
+.met{font-size:13.5px;color:var(--soft)}
+.met b{display:block;color:var(--ink);font-size:16px}
+.rbar{position:relative;height:10px;background:var(--line);border-radius:5px;margin-top:5px}
+.rbar i{position:absolute;top:0;bottom:0;background:var(--c);opacity:.45;border-radius:5px}
+.rbar u{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;background:var(--c);border-radius:2px}
+.rbar s{position:absolute;top:-4px;width:2px;height:18px;margin-left:-1px;background:var(--ink)}
+@media(max-width:600px){.eprow{grid-template-columns:1fr}}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;padding:16px;z-index:10}
+#modal.on{display:grid}
+#modal .sheet{background:var(--bg);color:var(--ink);border-radius:16px;max-width:620px;width:100%;max-height:88vh;overflow:auto;padding:20px 22px;border-top:6px solid var(--c)}
+#modal h3{font-size:26px;margin:0 0 2px;line-height:1.15}
+#modal .cite{color:var(--soft);font-size:14px;margin:0 0 12px}
+#modal h4{margin:14px 0 4px;font-size:16px}
+#modal p,#modal li{font-size:15.5px}
+#modal ul{padding-left:20px;margin:4px 0}
+#modal .close{float:right;min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:20px}
+.note{font-size:13px;color:var(--soft)}
+/* guide */
+.guide{background:var(--panel);border-radius:16px;padding:12px 14px;margin:0 0 12px}
+.ghd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.ghd h2{margin:0;font-size:22px}
+#gsteps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;flex:1}
+#gsteps button{min-height:40px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 12px;font-size:14px}
+#gsteps button .n{font-weight:700;margin-right:4px}
+#gsteps button.done .n::after{content:" ✓";color:var(--comm)}
+#gsteps button[aria-current=step]{background:var(--ink);color:var(--bg);font-weight:700;border-color:var(--ink)}
+.guide.fold #gbody{display:none}
+#gbody{margin-top:10px;display:grid;gap:10px}
+.gtask{font-size:16.5px;margin:0}
+.gq{margin:0;font-size:15px}
+.gq b{font-family:Jua,sans-serif;font-weight:400;font-size:17px}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.pick button{min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:0 14px;font-family:Jua,sans-serif;font-size:17px}
+.pick button::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
+.pick button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,var(--bg))}
+.gin{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:15.5px;resize:vertical}
+.gst{font-size:14px;color:var(--soft)}
+.gst b{color:var(--ink)}
+.hcard{background:var(--bg);border-radius:12px;padding:10px 14px;border-left:5px solid var(--accent);display:grid;gap:4px}
+.hcard h4{margin:0;font-family:Jua,sans-serif;font-weight:400;font-size:19px}
+.hcard p{margin:0;font-size:15px}
+.ok{color:#11825a;font-weight:700}.no{color:#c0392b;font-weight:700}
+footer{padding:20px 0 40px;color:var(--soft);font-size:13.5px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <h1>공유지의 비극: 네 마을 100년 실험</h1>
+  <p>네 마을은 숲도, 사람도, 날씨도 똑같습니다. 숲을 나눠 쓰는 규칙만 다릅니다. 어느 마을이 숲과 사람을 함께 지킬까요?</p>
+</header>
+
+<section class="guide" id="guide" aria-label="실험 순서 안내">
+  <div class="ghd"><h2>실험 순서</h2><ol id="gsteps"></ol><button class="btn" id="gfold" aria-expanded="true">접기</button></div>
+  <div id="gbody" aria-live="polite"></div>
+</section>
+
+<div id="stage">
+  <div id="cards"></div>
+  <div id="view">
+    <canvas id="gl" aria-label="마을별 육각 타일 섬 3D 화면"></canvas>
+    <div id="loading">3D 마을을 불러오는 중…</div>
+    <div id="year">0년째</div>
+    <div id="banner" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="box">
+    <h3>진행</h3>
+    <div class="row">
+      <div class="seg" role="group" aria-label="단계">
+        <button id="st1" aria-pressed="false">1단계 · 2마을</button>
+        <button id="st2" aria-pressed="true">2단계 · 4마을</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn main" id="play">재생</button>
+      <button class="btn" id="one">1년 진행</button>
+      <div class="seg" role="group" aria-label="속도">
+        <button data-sp="1" aria-pressed="true">1x</button><button data-sp="2" aria-pressed="false">2x</button><button data-sp="4" aria-pressed="false">4x</button>
+      </div>
+      <button class="btn" id="reset">처음부터</button>
+    </div>
+    <p class="hint">스페이스: 재생/정지 · →: 1년 진행. 화면을 끌면 돌아가고, 스크롤하면 확대됩니다.</p>
+  </div>
+  <div class="box">
+    <h3>설정 <span class="note">바꾸면 처음부터 다시 시작합니다</span></h3>
+    <div class="sl"><label for="greed">욕심</label><input type="range" id="greed" min="0" max="1" step="0.05" value="0.5"><output id="greedO">0.50</output></div>
+    <div class="sl"><label for="rate">숲 회복 속도</label><input type="range" id="rate" min="0.1" max="0.4" step="0.01" value="0.25"><output id="rateO">0.25</output></div>
+    <div class="row" style="margin-top:4px">
+      <label for="seed">이번 판 번호</label><input id="seed" inputmode="numeric" value="1">
+      <button class="btn" id="newseed">다른 해로 다시</button>
+    </div>
+    <p class="hint">욕심은 필요보다 얼마나 더 가지려 하는지입니다. 판 번호가 같으면 날씨와 운이 똑같아서, 짝과 같은 판을 볼 수 있습니다.</p>
+  </div>
+  <div class="box">
+    <h3>사건 <span class="note">체크한 사건이 언제 일어날지는 운에 맡깁니다</span></h3>
+    <div class="row">
+      <label class="chk"><input type="checkbox" data-ev="drought">가뭄 <span class="note">해마다 2%, 6년간</span></label>
+      <label class="chk"><input type="checkbox" data-ev="fire">산불 <span class="note">해마다 3%, 숲 40%</span></label>
+      <label class="chk"><input type="checkbox" data-ev="migrate">이주민 <span class="note">해마다 1.5%, 인구 1.6배</span></label>
+    </div>
+    <p class="hint" id="evlog">사건은 네 마을에 같은 해, 같은 크기로 일어납니다. 바꾸면 처음부터 다시 시작합니다.</p>
+  </div>
+</div>
+
+<section class="sec">
+  <h2>이번 판의 기록</h2>
+  <div class="seg tabs" role="group" aria-label="그래프 지표">
+    <button data-m="f" aria-pressed="true">숲</button><button data-m="p" aria-pressed="false">인구</button><button data-m="h" aria-pressed="false">배고픈 사람</button>
+  </div>
+  <div class="chart"><canvas id="ch1"></canvas></div>
+  <div class="legend" id="lg1"></div>
+</section>
+
+<section class="sec">
+  <h2>반복 실험: 운일까, 규칙일까?</h2>
+  <p class="lead">한 판의 결과에는 운(날씨, 산불, 조사 오차)이 섞여 있습니다. 지금 설정과 지금까지 일으킨 사건을 그대로 두고 여러 판을 돌리면, 규칙 때문에 생기는 경향이 보입니다.</p>
+  <div class="row">
+    <div class="seg" role="group" aria-label="반복 횟수">
+      <button data-n="10" aria-pressed="false">10판</button><button data-n="30" aria-pressed="true">30판</button><button data-n="100" aria-pressed="false">100판</button>
+    </div>
+    <button class="btn main" id="runep">반복 실험 실행</button>
+    <button class="btn" id="copy" disabled>결과 복사</button>
+    <span class="note" id="eptime"></span>
+  </div>
+  <div class="chart" style="margin-top:12px"><canvas id="ch2"></canvas></div>
+  <p class="note" style="margin:6px 0 0">진한 선은 평균, 옅은 띠는 하위 10% ~ 상위 10% 범위, 점선은 지금 보고 있는 한 판입니다.</p>
+  <div class="ep" id="ep"></div>
+</section>
+
+<footer>
+  모형은 Schaefer(1954)의 숲 성장식, Hardin(1968), Demsetz(1967), Ostrom(1990), Brander &amp; Taylor(1998)를 바탕으로 교육용으로 단순화했습니다. 계수는 문헌의 결론이 나오도록 맞춘 값이며 실제 수치를 예측하지 않습니다. 논문 요약의 서지 정보는 수업 전에 원문과 대조해 주세요. 프로토타입 v0.5.<br>
+  이 시뮬레이션은 Claude(Anthropic)로 작성했습니다. 문의: <a href="mailto:peteryksong@gmail.com">peteryksong@gmail.com</a>
+</footer>
+</div>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="sheet" id="sheet"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ================= 1. 시뮬레이션 (명세서 그대로) ================= */
+const K=1000, SEED_IN=3, SAVE=0.10, CAPY=1, DECAY=0.10, BARREN_R=50, BARREN_Y=3, CLIM=0.15;
+const EV_P={drought:.02,fire:.03,migrate:.015}, FREE_SAVE=0.20;
+const IDS=['free','private','gov','comm'];
+const COST={free:0,private:.08,gov:.15,comm:.05};
+const rng=seed=>{let a=(seed>>>0)||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const gauss=r=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())};
+function newWorld(p){
+  const v={};
+  for(const k of IDS) v[k]={R:800,pop:50,quota:0,S:0,low:0,barren:0,open:false,hungry:0,landless:0,flags:{},hist:[{f:.8,p:50,h:0,s:0}]};
+  return {p,year:0,rnd:rng(p.seed*7919+13),erng:rng(p.seed*104729+7),drought:0,sched:{},v,news:[]};
+}
+function step(w){
+  const p=w.p,y=++w.year,rnd=w.rnd;
+  // checked events happen at random years; a separate stream keeps the weather the same with or without them
+  const er=w.erng,dr=er(),fr=er(),mr=er(),evs=[];
+  if(p.ev.drought&&w.drought===0&&dr<EV_P.drought)evs.push('drought');
+  if(p.ev.fire&&fr<EV_P.fire)evs.push('fire');
+  if(p.ev.migrate&&mr<EV_P.migrate)evs.push('migrate');
+  w.news=[];
+  if(evs.length){w.sched[y]=evs;for(const e of evs)w.news.push({t:{drought:`${y}년째: 가뭄이 시작됐습니다 (6년간)`,fire:`${y}년째: 산불! 숲의 40%가 탔습니다`,migrate:`${y}년째: 이주민이 들어왔습니다 (인구 1.6배)`}[e],bad:1})}
+  if(evs.includes('drought')) w.drought=6;
+  let r=p.rate*(w.drought>0?.35:1); if(w.drought>0) w.drought--;
+  r*=Math.max(.3,1+gauss(rnd)*CLIM);
+  for(const k of IDS){
+    const v=w.v[k];
+    if(v.barren){v.hist.push({f:v.R/K,p:0,h:0,s:0});continue}
+    if(evs.includes('fire')) v.R*=.6;
+    if(evs.includes('migrate')) v.pop*=1.6;
+    const R=v.R,pop=v.pop,g=r*R*(1-R/K);
+    v.S*=1-DECAY;
+    const base=k==='private'?Math.min(pop,50):pop;
+    const ws=k==='free'?0:Math.min(SAVE*base,Math.max(0,base*CAPY-v.S));
+    const want=(pop*(1+1.2*p.greed)+ws)/(1-COST[k]);
+    const cap=.35*R; let H;
+    if(k==='free') H=Math.min(want,cap);
+    else if(k==='private') H=Math.min(want,Math.max(0,.95*g+Math.max(0,R-.6*K)*.15));
+    else if(k==='gov'){
+      if(y%5===1){const est=R*(1+(rnd()-.5)*.5);v.quota=Math.max(0,p.rate*est*(1-est/K)+(est-.5*K)*.1);v.open=v.hist[v.hist.length-1].h>.05}
+      const cheat=.25*p.greed*(.5+rnd());H=Math.min(want,v.quota*(1+cheat),cap);
+    } else {
+      const q=Math.max(0,.95*g+(R-.55*K)*.1);
+      const cheat=Math.min(.8,p.greed*(.04+.6*Math.max(0,(pop-80)/80))*(.5+rnd()));H=Math.min(want,q*(1+cheat),cap);
+    }
+    H=Math.min(H,R);v.H=H;
+    v.R=Math.max(0,Math.min(K,R+g-H+SEED_IN));
+    const food=H*(1-COST[k]);let hungry,eaten;
+    if(k==='private'){
+      const O=Math.min(pop,50),L=pop-O;let of=Math.min(food,O*1.3);const rest=food-of;
+      if(of>=O*.95){const put=Math.min(ws,of);v.S+=put;of-=put}else{const t=Math.min(v.S,O-of);v.S-=t;of+=t}
+      hungry=Math.max(0,O-of)+Math.max(0,L-rest);eaten=of+rest;v.landless=L;
+    } else {
+      eaten=food;
+      if(k==='free'){ // each household keeps 20% of what it took beyond need, and eats only from its own store
+        if(food>=pop*.95){const put=Math.min(FREE_SAVE*Math.max(0,food-pop),Math.max(0,pop*CAPY-v.S));v.S+=put;eaten-=put}
+        else{const t=Math.min(v.S,pop-food);v.S-=t;eaten+=t}
+      } else {
+        if(food>=pop*.95){const put=Math.min(ws,food);v.S+=put;eaten-=put}
+        else if(k==='comm'||v.open){const t=Math.min(v.S,pop-food);v.S-=t;eaten+=t}
+      }
+      hungry=Math.max(0,pop-eaten);
+    }
+    const fpc=eaten/pop;
+    const birth=pop*.03*Math.min(1.5,Math.max(0,(fpc-.95)*4));
+    const death=hungry*.3+pop*.005;
+    v.pop=Math.max(3,pop+birth-death);v.hungry=hungry/pop;
+    v.low=v.R<BARREN_R?v.low+1:0;
+    if(v.low>=BARREN_Y){v.barren=y;v.pop=0;v.hungry=0;v.landless=0}
+    v.hist.push({f:v.R/K,p:v.pop,h:v.hungry,s:v.S});
+  }
+}
+
+/* ================= 2. 마을 정보와 논문 카드 ================= */
+const DEF_NAMES={free:'자유마을',private:'울타리마을',gov:'관청마을',comm:'두레마을'};
+const INFO={
+ free:{rule:'규칙 없음 — 누구나 원하는 만큼',pos:'tl',sx:-1,sz:-1,
+  title:'공유지의 비극',cite:'Hardin, G. (1968). The Tragedy of the Commons. Science, 162. · Gordon, H. S. (1954). Journal of Political Economy, 62.',
+  claim:'모두가 함께 쓰는 목초지에 소를 한 마리 더 풀면, 이익은 내가 다 갖고 손해는 모두가 나눠 진다. 그래서 각자 합리적으로 행동해도 결국 목초지가 망가진다. Gordon은 주인 없는 어장에서 이익이 0이 될 때까지 어부가 늘어난다고 보였다.',
+  here:'규칙 없이 각자 원하는 만큼 벤다. 나무가 적어지면 찾기 어려워서 한 해에 숲의 35%까지만 벨 수 있다. 먹고 남은 몫의 20%는 집집마다 따로 모아 두고, 흉년에는 자기 창고에서만 꺼내 먹는다. 저장 때문에 더 베지는 않는다.',
+  limit:'Hardin은 "규칙 없는 공유지"와 "공동체가 관리하는 공유지"를 구분하지 않았다는 비판을 받았다 (Ostrom).',
+  ask:'자유마을 사람들은 나쁜 사람들이었을까? 욕심을 0으로 하면 어떻게 될까?'},
+ private:{rule:'사유재산 — 숲을 나눠 가짐',pos:'tr',sx:1,sz:-1,
+  title:'재산권 이론',cite:'Demsetz, H. (1967). Toward a Theory of Property Rights. American Economic Review, 57(2).',
+  claim:'자원에 주인이 생기면, 아껴 쓴 이익이 그 주인에게 돌아간다. 그래서 주인은 미래를 생각해 자원을 관리한다. 모피 무역이 커진 뒤 사냥 구역을 가족별로 나눈 캐나다 원주민의 사례가 유명하다.',
+  here:'처음 50명이 숲을 나눠 갖고, 자기 몫의 숲이 자라는 만큼만 벤다. 울타리 관리에 수확의 8%가 든다. 소유자가 먼저 1인당 1.3까지 가져가고, 남는 양만 땅 없는 사람에게 돌아간다. 창고도 소유자 것이다.',
+  limit:'숲은 지켜도, 나중에 태어나거나 이주한 사람은 땅이 없다. 효율과 공평은 다른 문제다.',
+  ask:'숲을 가장 잘 지킨 마을이 모두에게 좋은 마을이었을까?'},
+ gov:{rule:'정부 관리 — 할당량과 단속',pos:'bl',sx:-1,sz:1,
+  title:'정부 규제와 그 한계',cite:'Hardin (1968)의 "서로 동의한 강제" 해법 · Ostrom (1990)의 중앙 관리 비판 · 네팔 1957년 산림 국유화 사례',
+  claim:'Hardin은 공유지를 지키려면 법과 단속 같은 강제가 필요하다고 보았다. 하지만 Ostrom은 멀리 있는 정부가 현장 정보를 정확히 알기 어렵고 감시 비용이 크다고 지적했다. 네팔은 숲을 국유화한 뒤 오히려 숲이 줄었고, 이후 주민 공동체 산림 제도로 바꿨다.',
+  here:'정부가 5년마다 숲을 조사해 할당량을 정한다. 조사에는 ±25% 오차가 있고, 가뭄 같은 변화는 다음 조사 때까지 모른다. 단속반과 세금에 수확의 15%가 든다. 주민은 할당량보다 조금씩 몰래 더 벤다. 나라 창고(의창·상평창)는 조사에서 굶주림이 확인돼야 열린다.',
+  limit:'실제 정부는 더 자주 조사하거나 더 빨리 대응할 수도 있다. 이 마을은 "늦고 부정확한 관리"를 보여주려고 단순화했다.',
+  ask:'같은 설정인데 왜 판마다 결과가 크게 다를까? 반복 실험으로 확인해 보자.'},
+ comm:{rule:'공동체 자치 — 함께 정한 규칙',pos:'br',sx:1,sz:1,
+  title:'공유자원의 자치',cite:'Ostrom, E. (1990). Governing the Commons. Cambridge University Press. (2009년 노벨 경제학상) · Ostrom, Gardner & Walker (1994).',
+  claim:'주민이 스스로 규칙을 만들고 서로 감시하며 단계적으로 제재하면, 정부나 사유화 없이도 공유자원을 수백 년 지킬 수 있다. 스위스 퇴르벨의 공동 목초지, 일본 마을의 공동 숲, 스페인 발렌시아의 관개 조직이 그 예다. 다만 경계가 분명하고 집단이 작아야 잘 된다 (설계 원칙 8가지).',
+  here:'마을 회의가 매년 실제 숲 상태를 보고 할당량을 정한다. 회의와 감시에 수확의 5%가 든다. 서로 지켜보니 규칙 위반이 적지만, 인구가 80명을 넘으면 감시가 어려워져 위반이 급격히 는다. 공동 창고는 흉년에 바로 열어 똑같이 나눈다.',
+  limit:'이 모형에서는 규칙이 100년 동안 바뀌지 않는다. Ostrom이 강조한 "규칙을 스스로 고치는 능력"은 빠져 있다.',
+  ask:'두레마을 방식을 인구 5,000만 명의 나라에 그대로 쓸 수 있을까?'}
+};
+let names={...DEF_NAMES};
+try{const s=JSON.parse(localStorage.getItem('commons-names')||'null');if(s)for(const k of IDS)if(typeof s[k]==='string'&&s[k].trim())names[k]=s[k].slice(0,12)}catch(e){}
+const colorOf=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ================= 3. 상태와 UI ================= */
+const $=id=>document.getElementById(id);
+const S={stage:2,speed:1,playing:false,acc:0,metric:'f',ep:null,n:30};
+let W;
+const active=()=>S.stage===1?['free','comm']:IDS;
+const maxYear=()=>S.stage===1?50:100;
+function params(){const ev={};document.querySelectorAll('[data-ev]').forEach(c=>ev[c.dataset.ev]=c.checked);return {greed:+$('greed').value,rate:+$('rate').value,seed:Math.max(1,parseInt($('seed').value,10)||1),ev}}
+
+$('cards').innerHTML=IDS.map(k=>`<div class="card" id="c-${k}" style="--c:var(--${k})">
+ <div class="hd"><span class="dot"></span><input class="nm" id="n-${k}" maxlength="12" aria-label="마을 이름 바꾸기">
+ <button class="paper" data-k="${k}" aria-label="근거 논문 보기"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h6M8 12h6"/></svg><span>논문</span></button></div>
+ <div class="rule">${INFO[k].rule}</div>
+ <div class="stats"><span>인구</span><b id="p-${k}">50명</b><span>숲</span><b id="f-${k}">80%</b><span>배고픈 사람</span><b id="h-${k}">0%</b><span>창고</span><b id="s-${k}">0%</b></div>
+ <div class="state" id="x-${k}"></div></div>`).join('');
+for(const k of IDS){const el=$('n-'+k);el.value=names[k];el.addEventListener('input',()=>{names[k]=el.value.trim()||DEF_NAMES[k];try{localStorage.setItem('commons-names',JSON.stringify(names))}catch(e){}if(G)G.label(k);drawLegend();renderEp();if(typeof renderGuide==='function')renderGuide()})}
+
+function openPaper(k){
+  const I=INFO[k];
+  $('sheet').style.setProperty('--c',`var(--${k})`);
+  $('sheet').innerHTML=`<button class="close" id="mclose" aria-label="닫기">×</button><h3 id="mt">${esc(names[k])}: ${I.title}</h3><p class="cite">${I.cite}</p>
+  <h4>핵심 주장</h4><p>${I.claim}</p><h4>이 마을에 옮긴 방식</h4><p>${I.here}</p><h4>한계</h4><p>${I.limit}</p><h4>생각해 보기</h4><p>${I.ask}</p>`;
+  $('modal').classList.add('on');$('mclose').focus();
+  $('mclose').onclick=closePaper;
+}
+function closePaper(){$('modal').classList.remove('on')}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closePaper()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closePaper();
+  if(e.target.tagName==='INPUT'||$('modal').classList.contains('on'))return;
+  if(e.code==='Space'){e.preventDefault();togglePlay()}
+  if(e.key==='ArrowRight'){e.preventDefault();advance()}
+});
+document.querySelectorAll('.paper').forEach(b=>b.addEventListener('click',()=>openPaper(b.dataset.k)));
+
+/* 알림 */
+const queue=[];let bannerBusy=false;
+function notify(t,bad){queue.push({t,bad});while(queue.length>2)queue.shift();if(!bannerBusy)nextBanner()}
+function nextBanner(){const m=queue.shift();const b=$('banner');if(!m){bannerBusy=false;b.classList.remove('on');return}
+  bannerBusy=true;b.textContent=m.t;b.classList.toggle('bad',!!m.bad);b.classList.add('on');setTimeout(()=>{b.classList.remove('on');setTimeout(nextBanner,260)},1700/Math.max(1,S.speed*.7))}
+function checkNews(){
+  for(const n of W.news)notify(n.t,n.bad);
+  for(const k of active()){
+    const v=W.v[k],fl=v.flags,nm=names[k];
+    if(v.barren&&!fl.b){fl.b=1;notify(`${nm}이 황폐해졌습니다. 숲은 다시 자라지 않습니다`,1);continue}
+    if(v.R/K<.5&&!fl.half){fl.half=1;notify(`${nm} 숲이 절반으로`,1)}
+    if(v.R/K<.1&&!fl.ten){fl.ten=1;notify(`${nm} 숲이 거의 사라졌다`,1)}
+    if(v.hungry>.3&&!fl.h){fl.h=1;notify(`${nm}에 굶주림 (${Math.round(v.hungry*100)}%)`,1)}
+    if(k==='comm'&&v.pop>80&&!fl.big){fl.big=1;notify(`${nm} 인구 80명 돌파: 서로 감시하기 어려워짐`,1)}
+  }
+}
+
+function reset(keepEp){
+  W=newWorld(params());S.playing=false;S.acc=0;$('play').textContent='재생';
+  queue.length=0;
+  evlog();
+  if(!keepEp){S.ep=null;renderEp();$('copy').disabled=true;$('eptime').textContent=''}
+  updateUI();if(G)G.snap();
+  if(guideReady)guideCheck();
+}
+function advance(){
+  if(W.year>=maxYear())return;
+  step(W);checkNews();updateUI();if(W.sched[W.year])evlog();
+  guideCheck();
+  if(W.year>=maxYear()){S.playing=false;$('play').textContent='재생';notify(`${maxYear()}년 끝! 아래 반복 실험으로 경향을 확인해 보세요`)}
+}
+function togglePlay(){if(W.year>=maxYear())reset(true);S.playing=!S.playing;$('play').textContent=S.playing?'일시정지':'재생'}
+$('play').onclick=togglePlay;$('one').onclick=()=>{S.playing=false;$('play').textContent='재생';advance()};
+$('reset').onclick=()=>reset(true);
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+const setStage=n=>{S.stage=n;$('st1').setAttribute('aria-pressed',n===1);$('st2').setAttribute('aria-pressed',n===2);reset(false);if(G)G.snap()};
+$('st1').onclick=()=>setStage(1);$('st2').onclick=()=>setStage(2);
+for(const id of ['greed','rate']){$(id).addEventListener('input',()=>{$(id+'O').textContent=(+$(id).value).toFixed(2);reset(false)})}
+$('seed').addEventListener('change',()=>reset(false));
+$('newseed').onclick=()=>{$('seed').value=1+Math.floor(Math.random()*9999);reset(true)};
+const EVN={drought:'가뭄',fire:'산불',migrate:'이주민'};
+document.querySelectorAll('[data-ev]').forEach(c=>c.addEventListener('change',()=>reset(false)));
+const evOn=p=>Object.keys(EVN).filter(e=>p.ev[e]).map(e=>EVN[e]);
+const evList=w=>Object.entries(w.sched).map(([y,es])=>es.map(x=>`${y}년째 ${EVN[x]}`).join(', ')).join(' · ');
+function evlog(){const on=evOn(W.p);$('evlog').textContent=!on.length?'체크한 사건이 없습니다. 날씨의 해마다 차이만 있습니다.':(Object.keys(W.sched).length?'일어난 사건: '+evList(W)+'.':`켜 둔 사건: ${on.join(', ')}. 언제 일어날지는 아무도 모릅니다.`)}
+
+const pctTxt=x=>Math.round(x*100)+'%';
+function updateUI(){
+  $('year').textContent=W.year+'년째';
+  $('cards').style.setProperty('--n',active().length);
+  for(const k of IDS){
+    const v=W.v[k],on=active().includes(k);
+    $('c-'+k).classList.toggle('hide',!on);
+    if(!on)continue;
+    $('p-'+k).textContent=Math.round(v.pop)+'명';
+    $('f-'+k).textContent=pctTxt(v.R/K);
+    $('h-'+k).textContent=pctTxt(v.hungry);
+    $('s-'+k).textContent=(v.pop>0?pctTxt(Math.min(1,v.S/Math.max(1,k==='private'?Math.min(v.pop,50):v.pop))):'—');
+    let st='';
+    if(v.barren)st=`황폐화 (${v.barren}년째)`;
+    else if(k==='private'&&v.landless>=1)st=`땅 없는 사람 ${Math.round(v.landless)}명`;
+    else if(k==='gov')st=v.open?'나라 창고 열림':'';
+    $('x-'+k).textContent=st;
+  }
+  drawLive();
+}
+
+/* ================= 4. 그래프 ================= */
+function setupCanvas(c){const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=Math.max(1,r.width*d);c.height=Math.max(1,r.height*d);const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return {x,w:r.width,h:r.height}}
+function axes(x,w,h,ymax,unit,xmax){
+  const L=44,R=26,T=12,B=26,ink=getComputedStyle(document.body).color;
+  x.strokeStyle='rgba(128,128,128,.25)';x.fillStyle=ink;x.font='12px "Noto Sans KR",sans-serif';x.lineWidth=1;
+  for(let i=0;i<=4;i++){const yy=T+(h-T-B)*(1-i/4);x.beginPath();x.moveTo(L,yy);x.lineTo(w-R,yy);x.stroke();x.textAlign='right';x.fillText(Math.round(ymax*i/4)+unit,L-6,yy+4)}
+  x.textAlign='center';for(let i=0;i<=xmax;i+=xmax>=100?20:10){x.fillText(i+'년',L+(w-L-R)*i/xmax,h-8)}
+  return {X:t=>L+(w-L-R)*t/xmax,Y:v=>T+(h-T-B)*(1-Math.min(1,v/ymax))};
+}
+function drawLive(){
+  const c=$('ch1');const {x,w,h}=setupCanvas(c);x.clearRect(0,0,w,h);
+  const m=S.metric,ymax=m==='p'?Math.max(100,...active().map(k=>Math.max(...W.v[k].hist.map(q=>q.p)))):100;
+  const {X,Y}=axes(x,w,h,ymax,m==='p'?'':'%',maxYear());
+  for(const k of active()){x.strokeStyle=colorOf(k);x.lineWidth=2.5;x.beginPath();W.v[k].hist.forEach((q,i)=>{const val=m==='f'?q.f*100:m==='h'?q.h*100:q.p;i?x.lineTo(X(i),Y(val)):x.moveTo(X(i),Y(val))});x.stroke()}
+  for(const [y] of Object.entries(W.sched)){x.strokeStyle='rgba(200,60,20,.6)';x.setLineDash([3,3]);x.beginPath();x.moveTo(X(+y),Y(ymax));x.lineTo(X(+y),Y(0));x.stroke();x.setLineDash([])}
+}
+function drawLegend(){$('lg1').innerHTML=active().map(k=>`<span style="--c:var(--${k})">${esc(names[k])}</span>`).join('')}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.metric=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawLive()});
+
+/* ================= 5. 반복 실험 ================= */
+const pct=(a,p)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]};
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function runEpochs(n){
+  const p=params(),Y=maxYear();let evc=0;
+  const res={};for(const k of IDS)res[k]={F:[],barren:[],byear:[],peak:[],avgf:[],pop:[]};
+  for(let i=0;i<n;i++){
+    const w=newWorld({...p,seed:p.seed+i});
+    for(let y=0;y<Y;y++)step(w);
+    evc+=Object.values(w.sched).reduce((a,es)=>a+es.length,0);
+    for(const k of IDS){const v=w.v[k],h=v.hist,r=res[k];
+      r.F.push(h.map(q=>q.f));r.barren.push(v.barren?1:0);if(v.barren)r.byear.push(v.barren);
+      r.peak.push(Math.max(...h.map(q=>q.h)));r.avgf.push(mean(h.map(q=>q.f)));r.pop.push(h[h.length-1].p)}
+  }
+  for(const k of IDS){const r=res[k];r.band=[];for(let t=0;t<=Y;t++){const col=r.F.map(a=>a[t]);r.band.push([pct(col,.1),mean(col),pct(col,.9)])}}
+  return {n,res,Y,seed:p.seed,greed:p.greed,rate:p.rate,stage:S.stage,cur:W,evOn:evOn(p),evAvg:evc/n,ev:{...p.ev}};
+}
+function drawEp(){
+  const c=$('ch2');const {x,w,h}=setupCanvas(c);x.clearRect(0,0,w,h);
+  const Y=S.ep?S.ep.Y:maxYear();const {X,Y:YY}=axes(x,w,h,100,'%',Y);
+  if(!S.ep){x.fillStyle=getComputedStyle(document.body).color;x.textAlign='center';x.font='15px "Noto Sans KR",sans-serif';x.fillText('반복 실험을 실행하면 마을별 숲의 평균과 범위가 그려집니다',w/2,h/2);return}
+  const ks=S.ep.stage===1?['free','comm']:IDS;
+  for(const k of ks){const b=S.ep.res[k].band;x.fillStyle=colorOf(k);x.globalAlpha=.18;x.beginPath();b.forEach((q,t)=>t?x.lineTo(X(t),YY(q[2]*100)):x.moveTo(X(t),YY(q[2]*100)));for(let t=b.length-1;t>=0;t--)x.lineTo(X(t),YY(b[t][0]*100));x.closePath();x.fill();x.globalAlpha=1}
+  for(const k of ks){const b=S.ep.res[k].band;x.strokeStyle=colorOf(k);x.lineWidth=2.5;x.beginPath();b.forEach((q,t)=>t?x.lineTo(X(t),YY(q[1]*100)):x.moveTo(X(t),YY(q[1]*100)));x.stroke();
+    x.setLineDash([4,4]);x.lineWidth=1.5;x.beginPath();W.v[k].hist.forEach((q,t)=>t?x.lineTo(X(t),YY(q.f*100)):x.moveTo(X(t),YY(q.f*100)));x.stroke();x.setLineDash([])}
+}
+function bar(lo,mid,hi,max,cur){const P=v=>Math.max(0,Math.min(100,v/max*100));return `<div class="rbar"><i style="left:${P(lo)}%;width:${Math.max(1,P(hi)-P(lo))}%"></i><u style="left:${P(mid)}%"></u>${cur!=null?`<s style="left:${P(cur)}%" title="이번 판"></s>`:''}</div>`}
+function renderEp(){
+  drawEp();
+  if(!S.ep){$('ep').innerHTML='';return}
+  const E=S.ep,ks=E.stage===1?['free','comm']:IDS;
+  $('ep').innerHTML=(guideReady&&GS.hyp.forest&&E.stage===2?hypCard():'')+ks.map(k=>{const r=E.res[k],cv=W.v[k];
+    const curPeak=Math.max(...cv.hist.map(q=>q.h)),curF=mean(cv.hist.map(q=>q.f));
+    const b=mean(r.barren);
+    const by=r.byear.length?` · ${Math.min(...r.byear)}~${Math.max(...r.byear)}년째`:'';
+    return `<div class="eprow" style="--c:var(--${k})"><div class="nm">${esc(names[k])}</div><div class="mets">
+     <div class="met">황폐화 확률<b>${Math.round(b*100)}%${by}</b>${bar(0,b*100,b*100,100)}</div>
+     <div class="met">100년 평균 숲<b>${Math.round(pct(r.avgf,.1)*100)} ~ ${Math.round(pct(r.avgf,.9)*100)}% (평균 ${Math.round(mean(r.avgf)*100)}%)</b>${bar(pct(r.avgf,.1)*100,mean(r.avgf)*100,pct(r.avgf,.9)*100,100,curF*100)}</div>
+     <div class="met">최대 배고픈 사람<b>${Math.round(pct(r.peak,.1)*100)} ~ ${Math.round(pct(r.peak,.9)*100)}% (평균 ${Math.round(mean(r.peak)*100)}%)</b>${bar(pct(r.peak,.1)*100,mean(r.peak)*100,pct(r.peak,.9)*100,100,curPeak*100)}</div>
+     <div class="met">마지막 인구<b>평균 ${Math.round(mean(r.pop))}명</b>${bar(pct(r.pop,.1),mean(r.pop),pct(r.pop,.9),120,cv.hist[cv.hist.length-1].p)}</div>
+    </div></div>`}).join('')+`<p class="note">막대: 옅은 부분은 하위 10% ~ 상위 10%, 굵은 눈금은 평균, 가는 검은 선은 지금 보고 있는 한 판(${W.year}년까지)입니다. 판 번호 ${E.seed} ~ ${E.seed+E.n-1}, 욕심 ${E.greed.toFixed(2)}, 회복 속도 ${E.rate.toFixed(2)}. 사건: ${E.evOn.length?E.evOn.join(', ')+` (판마다 다른 해에, 한 판에 평균 ${E.evAvg.toFixed(1)}번)`:'없음'}.</p>`;
+}
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{S.n=+b.dataset.n;document.querySelectorAll('[data-n]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('runep').onclick=()=>{$('runep').disabled=true;$('runep').textContent='계산 중…';setTimeout(()=>{const t0=performance.now();S.ep=runEpochs(S.n);const ms=performance.now()-t0;$('eptime').textContent=`${S.n}판 계산 ${ms<1000?Math.round(ms)+'ms':(ms/1000).toFixed(1)+'초'}`;renderEp();if(typeof guideCheck==='function'){guideCheck();renderGuide()}$('runep').disabled=false;$('runep').textContent='반복 실험 실행';$('copy').disabled=false},30)};
+$('copy').onclick=async()=>{
+  const E=S.ep;if(!E)return;const ks=E.stage===1?['free','comm']:IDS;
+  const ev=E.evOn.length?E.evOn.join(', ')+` (무작위, 한 판에 평균 ${E.evAvg.toFixed(1)}번)`:'없음';
+  const txt=[`[공유지의 비극 반복 실험] ${E.n}판, 욕심 ${E.greed.toFixed(2)}, 회복 속도 ${E.rate.toFixed(2)}, 판 번호 ${E.seed}~${E.seed+E.n-1}, 사건: ${ev}`,
+   ...ks.map(k=>{const r=E.res[k];return `${names[k]}: 황폐화 ${Math.round(mean(r.barren)*100)}% / 평균 숲 ${Math.round(mean(r.avgf)*100)}% (${Math.round(pct(r.avgf,.1)*100)}~${Math.round(pct(r.avgf,.9)*100)}%) / 최대 배고픈 사람 평균 ${Math.round(mean(r.peak)*100)}% (${Math.round(pct(r.peak,.1)*100)}~${Math.round(pct(r.peak,.9)*100)}%) / 마지막 인구 평균 ${Math.round(mean(r.pop))}명`})].join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copy').textContent='복사됨'}catch(e){$('copy').textContent='복사 실패'}
+  setTimeout(()=>$('copy').textContent='결과 복사',1500);
+};
+
+/* ================= 6. 3D 화면: 육각 타일 섬 ================= */
+let G=null;
+function build3D(){
+  const T=window.THREE;if(!T||!T.OrbitControls){$('loading').textContent='3D 라이브러리를 불러오지 못했습니다. 숫자와 그래프는 그대로 쓸 수 있습니다.';return null}
+  $('loading').remove();
+  const canvas=$('gl'),view=$('view');
+  const ren=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+  ren.setPixelRatio(Math.min(1.5,devicePixelRatio||1));ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+  const scene=new T.Scene();
+  const cam=new T.PerspectiveCamera(32,1,1,400);
+  const ctl=new T.OrbitControls(cam,canvas);ctl.enablePan=false;ctl.enableDamping=true;ctl.maxPolarAngle=1.15;ctl.minPolarAngle=.35;ctl.minAzimuthAngle=-.6;ctl.maxAzimuthAngle=.6;
+  scene.add(new T.HemisphereLight(0xeaf6ff,0x40606a,.85));
+  const sun=new T.DirectionalLight(0xfff1dc,.8);sun.castShadow=true;sun.shadow.mapSize.set(2048,1024);
+  Object.assign(sun.shadow.camera,{left:-50,right:50,top:30,bottom:-30,near:1,far:150});sun.shadow.bias=-.0006;scene.add(sun);scene.add(sun.target);
+  const M=(c,o)=>new T.MeshLambertMaterial(Object.assign({color:c},o||{}));
+  const sea=new T.Mesh(new T.PlaneGeometry(400,400).rotateX(-Math.PI/2),M(0x3f9cbf));sea.position.y=-1.1;sea.receiveShadow=true;scene.add(sea);
+  // hex grid (pointy-top), radius N
+  const N=5,SQ=Math.sqrt(3),cells=[];
+  for(let q=-N;q<=N;q++)for(let r=-N;r<=N;r++){const s=-q-r;if(Math.abs(s)>N)continue;cells.push({q,r,ring:Math.max(Math.abs(q),Math.abs(r),Math.abs(s)),x:SQ*(q+r/2),z:1.5*r})}
+  const tileGeo=new T.CylinderGeometry(.97,.97,1,6).translate(0,-.5,0);
+  const dummy=new T.Object3D(),col=new T.Color();
+  const C={forest:new T.Color(0x4f9a3c),forest2:new T.Color(0x5daa45),cut:new T.Color(0xa8cf68),dry:new T.Color(0xd2bd7c),dead:new T.Color(0x9a7f55),deadV:new T.Color(0x7d6a4c),village:new T.Color(0xe4cc93),center:new T.Color(0xd3ad74),grey:new T.Color(0x7d7d7d),ruin:new T.Color(0x4a4a4a),rock:new T.Color(0x8c8577)};
+  const VG={},MW=14,WSPD=1.5,CHOP=.9;
+  for(const k of IDS){
+    const grp=new T.Group();scene.add(grp);
+    const rr=rng(k.length*977+k.charCodeAt(0)*31);
+    // rock base under the island
+    const base=new T.Mesh(new T.CylinderGeometry(SQ*N+1.6,SQ*N+1.1,1.4,6).rotateY(Math.PI/6).translate(0,-1.15,0),M(0x8c8577));base.receiveShadow=true;grp.add(base);
+    // tiles
+    const tiles=new T.InstancedMesh(tileGeo,M(0xffffff),cells.length);tiles.receiveShadow=true;
+    const tinfo=cells.map((c,i)=>{const h=.55+rr()*.25,y=(rr()-.5)*.1;dummy.position.set(c.x,y,c.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,h,1);dummy.updateMatrix();tiles.setMatrixAt(i,dummy.matrix);tiles.setColorAt(i,C.village);return {...c,i,y,shade:rr()}});
+    grp.add(tiles);
+    // forest tiles: ring>=3, kept farthest first (cut from the village outward)
+    const forest=tinfo.filter(c=>c.ring>=3).map(c=>({...c,o:c.ring*10+rr()*9})).sort((a,b)=>b.o-a.o);
+    const NF=forest.length,PER=3,NT=NF*PER;
+    const leafGeo=new T.ConeGeometry(.36,1.0,6).translate(0,.85,0),trunkGeo=new T.CylinderGeometry(.06,.08,.35,5).translate(0,.17,0);
+    const leaf=new T.InstancedMesh(leafGeo,M(0xffffff),NT),trunk=new T.InstancedMesh(trunkGeo,M(0x74522f),NT);
+    forest.forEach((c,ti)=>{const a0=rr()*6;for(let j=0;j<PER;j++){const i=ti*PER+j,a=a0+j*2.09+(rr()-.5)*.5,d=.38+rr()*.14,s=.8+rr()*.45;
+      dummy.position.set(c.x+Math.cos(a)*d,c.y,c.z+Math.sin(a)*d);dummy.rotation.set(0,rr()*6,0);dummy.scale.setScalar(s);dummy.updateMatrix();leaf.setMatrixAt(i,dummy.matrix);trunk.setMatrixAt(i,dummy.matrix);
+      col.setHSL(.28+rr()*.06,.5+rr()*.12,.24+rr()*.1);leaf.setColorAt(i,col)}});
+    leaf.castShadow=trunk.castShadow=true;grp.add(leaf,trunk);
+    // stumps: one per cut tile, nearest-to-village first (reverse order)
+    const stump=new T.InstancedMesh(new T.CylinderGeometry(.14,.17,.15,6).translate(0,.075,0),M(0x8f6d47),NF);
+    forest.forEach((c,ti)=>{const j=NF-1-ti;dummy.position.set(c.x+.1,c.y,c.z-.1);dummy.rotation.set(0,0,0);dummy.scale.setScalar(1);dummy.updateMatrix();stump.setMatrixAt(j,dummy.matrix)});
+    grp.add(stump);
+    // houses on rings 1-2, two per tile, inner ring first
+    const hs=[];tinfo.filter(c=>c.ring===1).concat(tinfo.filter(c=>c.ring===2)).forEach(c=>{const a=rr()*6;for(let j=0;j<2;j++){const b=a+j*Math.PI;hs.push([c.x+Math.cos(b)*.42,c.y,c.z+Math.sin(b)*.42,rr()*6])}});
+    const NH=hs.length;
+    const body=new T.InstancedMesh(new T.BoxGeometry(.46,.36,.46).translate(0,.18,0),M(0xf4e6cb),NH);
+    const roof=new T.InstancedMesh(new T.ConeGeometry(.42,.38,4).rotateY(Math.PI/4).translate(0,.55,0),M(0xffffff),NH);
+    hs.forEach(([x,y,z,r],i)=>{dummy.position.set(x,y,z);dummy.rotation.set(0,r,0);dummy.scale.setScalar(1);dummy.updateMatrix();body.setMatrixAt(i,dummy.matrix);roof.setMatrixAt(i,dummy.matrix);roof.setColorAt(i,col.set(colorOf(k)))});
+    body.castShadow=roof.castShadow=true;grp.add(body,roof);
+    // center props
+    const g=new T.Group();grp.add(g);let store=null;
+    if(k==='free'){for(let i=0;i<3;i++){const l=new T.Mesh(new T.CylinderGeometry(.1,.1,.9,6),M(0x8a6038));l.rotation.z=Math.PI/2;l.position.set(0,.11+i*.17,(i-1)*.19);l.castShadow=true;g.add(l)}}
+    if(k==='private'){const fm=M(0xa9804c);for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3,L=5.6;const f=new T.Mesh(new T.BoxGeometry(.07,.26,L),fm);f.position.set(Math.cos(a)*(2.9+L/2),.13,Math.sin(a)*(2.9+L/2));f.rotation.y=-a+Math.PI/2;f.castShadow=true;g.add(f)}}
+    if(k==='gov'){const tw=new T.Mesh(new T.BoxGeometry(.8,1.3,.8).translate(0,.65,0),M(0xeeeeee));tw.castShadow=true;g.add(tw);g.add(new T.Mesh(new T.ConeGeometry(.7,.5,4).rotateY(Math.PI/4).translate(0,1.55,0),M(0x6d4aa8)));g.add(new T.Mesh(new T.CylinderGeometry(.035,.035,1.2,5).translate(0,2.3,0),M(0x666666)));const fl=new T.Mesh(new T.PlaneGeometry(.55,.33),M(0x9b6bd6,{side:T.DoubleSide}));fl.position.set(.29,2.72,0);g.add(fl)}
+    if(k==='comm'){for(let i=0;i<6;i++){const a=i*Math.PI/3;const bn=new T.Mesh(new T.BoxGeometry(.45,.13,.16),M(0x8a6038));bn.position.set(Math.cos(a)*.62,.07,Math.sin(a)*.62);bn.rotation.y=-a+Math.PI/2;g.add(bn)}g.add(new T.Mesh(new T.ConeGeometry(.18,.42,6).translate(0,.21,0),M(0xff7a1a,{emissive:0xff5a00,emissiveIntensity:.6})))}
+    {store=new T.Mesh(new T.CylinderGeometry(.3,.3,1,8).translate(0,.5,0),M(0xd9a441));store.position.set(.55,0,.45);if(k==='gov')store.position.set(-.75,0,.45);if(k==='free')store.position.set(.8,0,.4);store.castShadow=true;g.add(store);const cap=new T.Mesh(new T.ConeGeometry(.36,.28,8),M(0x8a5a2a));store.add(cap);store.userData.cap=cap}
+    // floating label
+    const lc=document.createElement('canvas');lc.width=512;lc.height=128;const tex=new T.CanvasTexture(lc);
+    const sp=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false,transparent:true}));sp.scale.set(6.4,1.6,1);sp.position.set(0,4.2,-1.5);sp.renderOrder=5;grp.add(sp);
+    // walkers: go from a house to the nearest standing forest, chop, carry a log home
+    const wBody=new T.InstancedMesh(new T.CylinderGeometry(.08,.12,.32,6).translate(0,.16,0),M(0xffffff),MW);
+    const wHead=new T.InstancedMesh(new T.SphereGeometry(.1,8,6).translate(0,.42,0),M(0xffe2c4),MW);
+    const wLog=new T.InstancedMesh(new T.CylinderGeometry(.055,.055,.44,6).rotateZ(Math.PI/2).translate(0,.34,-.13),M(0x8a6038),MW);
+    for(let i=0;i<MW;i++)wBody.setColorAt(i,col.set(colorOf(k)).multiplyScalar(.5));
+    wBody.castShadow=wHead.castShadow=true;wBody.count=wHead.count=wLog.count=0;grp.add(wBody,wHead,wLog);
+    const walk=Array.from({length:MW},()=>({t:0,to:null}));
+    VG[k]={grp,tiles,tinfo,forest,NF,PER,NT,leaf,trunk,stump,body,roof,NH,hs,store,lc,tex,wBody,wHead,wLog,walk,dT:NT*.8,dH:20,key:'',hkey:''};
+  }
+  function label(k){const V=VG[k],c=V.lc.getContext('2d');c.clearRect(0,0,512,128);c.font='64px Jua, "Noto Sans KR", sans-serif';const t=names[k];const w=Math.min(480,c.measureText(t).width+60);
+    c.fillStyle=colorOf(k);const x0=(512-w)/2,r=28;c.beginPath();c.moveTo(x0+r,14);c.lineTo(x0+w-r,14);c.quadraticCurveTo(x0+w,14,x0+w,14+r);c.lineTo(x0+w,114-r);c.quadraticCurveTo(x0+w,114,x0+w-r,114);c.lineTo(x0+r,114);c.quadraticCurveTo(x0,114,x0,114-r);c.lineTo(x0,14+r);c.quadraticCurveTo(x0,14,x0+r,14);c.fill();
+    c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(t,256,68,440);V.tex.needsUpdate=true}
+  IDS.forEach(label);
+  if(document.fonts&&document.fonts.load)document.fonts.load('64px Jua').then(()=>IDS.forEach(label)).catch(()=>{});
+  // layout: one row on wide screens, 2x2 on narrow ones
+  const SPX=21.5,SPZ=20;let layoutKey='';
+  function layout(force){
+    const act=active(),n=act.length,cols=(n===4&&cam.aspect<1.55)?2:n,rows=Math.ceil(n/cols),key=n+'|'+cols;
+    if(!force&&key===layoutKey)return;layoutKey=key;
+    IDS.forEach(k=>VG[k].grp.visible=false);
+    act.forEach((k,i)=>{const c=i%cols,r=Math.floor(i/cols);VG[k].grp.visible=true;VG[k].grp.position.set((c-(cols-1)/2)*SPX,0,(r-(rows-1)/2)*SPZ)});
+    const halfW=cols*SPX/2,halfD=rows*SPZ/2,el=.95,fov=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(fov/2)*cam.aspect);
+    const d=Math.max(halfW/Math.tan(hf/2),(halfD*Math.sin(el)+2.5)/Math.tan(fov/2))*1.02;
+    ctl.target.set(0,0,rows>1?.5:1.2);cam.position.set(0,Math.sin(el)*d,Math.cos(el)*d+ctl.target.z);ctl.minDistance=d*.45;ctl.maxDistance=d*1.4;
+    sun.position.set(-20,40,22);sun.target.position.set(0,0,0);
+  }
+  function target(k){const v=W.v[k],V=VG[k];return {t:Math.min(1,v.R/K)*V.NT,h:Math.min(V.NH,Math.round(v.pop/2.5))}}
+  function apply(k,force){
+    const V=VG[k],v=W.v[k];if(!V.grp.visible)return;
+    const t=Math.round(V.dT),kept=Math.ceil(t/V.PER),hc=Math.round(V.dH);
+    V.leaf.count=V.trunk.count=t;V.stump.count=V.NF-kept;
+    const f=v.R/K,dry=Math.round((v.barren?1:Math.min(1,Math.max(0,(.6-f)*1.7)))*10);
+    const key=kept+'|'+dry+'|'+v.barren;
+    if(force||key!==V.key){V.key=key;const cutC=C.cut.clone().lerp(C.dry,dry/10);
+      const keptSet=new Set(V.forest.slice(0,kept).map(c=>c.i));
+      for(const c of V.tinfo){let cc;
+        if(v.barren)cc=c.ring>=3?C.dead:C.deadV;
+        else if(c.ring===0)cc=C.center;else if(c.ring<=2)cc=C.village;
+        else cc=keptSet.has(c.i)?(c.shade>.5?C.forest:C.forest2):cutC;
+        V.tiles.setColorAt(c.i,cc)}
+      V.tiles.instanceColor.needsUpdate=true}
+    const hungryN=Math.round(hc*v.hungry),nh=v.barren?Math.round(V.NH*.3):hc;
+    V.body.count=V.roof.count=nh;
+    const hkey=nh+'|'+hungryN+'|'+v.barren;
+    if(force||hkey!==V.hkey){V.hkey=hkey;const base=new T.Color(colorOf(k));for(let i=0;i<V.NH;i++)V.roof.setColorAt(i,v.barren?C.ruin:(i>=hc-hungryN?C.grey:base));V.roof.instanceColor.needsUpdate=true}
+    if(V.store){const b=k==='private'?Math.min(v.pop,50):v.pop;const lvl=b>0?Math.min(1,v.S/b):0;V.store.scale.set(1,.15+lvl*1.2,1);V.store.userData.cap.position.y=1.12;V.store.visible=!v.barren}
+  }
+  // one walker per ~7 units harvested; trips get longer as the near forest is used up
+  function walkers(k,mdt){
+    const V=VG[k],v=W.v[k],kept=Math.ceil(Math.round(V.dT)/V.PER),nh=Math.max(1,V.body.count);
+    const n=(v.barren||kept===0||W.year===0)?0:Math.min(MW,Math.round((v.H||0)/7));
+    V.wBody.count=V.wHead.count=V.wLog.count=n;if(!n)return;
+    for(let i=0;i<n;i++){const a=V.walk[i];
+      if(!a.to||a.t>=1){const h=V.hs[Math.floor(Math.random()*nh)],lo=Math.max(0,kept-8),c=V.forest[lo+Math.floor(Math.random()*(kept-lo))];
+        const dx=c.x-h[0],dz=c.z-h[2],d=Math.hypot(dx,dz)||1;a.fx=h[0];a.fz=h[2];a.len=Math.max(.4,d-.5);a.ux=dx/d;a.uz=dz/d;
+        a.period=2*a.len/WSPD+CHOP;a.t=a.to?0:Math.random();a.to=1}
+      a.t+=mdt/a.period;const tt=Math.min(1,a.t),go=a.len/WSPD/a.period;
+      let f,carry=false,dir=1,moving=true;
+      if(tt<go)f=tt/go;else if(tt<1-go){f=1;moving=false}else{f=(1-tt)/go;carry=true;dir=-1}
+      const x=a.fx+a.ux*a.len*f,z=a.fz+a.uz*a.len*f,bob=moving?Math.abs(Math.sin(tt*a.period*9))*.06:0;
+      dummy.position.set(x,.02+bob,z);dummy.rotation.set(moving?0:Math.sin(tt*a.period*14)*.25,Math.atan2(a.ux*dir,a.uz*dir),0);dummy.scale.setScalar(1.7);dummy.updateMatrix();
+      V.wBody.setMatrixAt(i,dummy.matrix);V.wHead.setMatrixAt(i,dummy.matrix);
+      if(!carry)dummy.scale.setScalar(.0001),dummy.updateMatrix();V.wLog.setMatrixAt(i,dummy.matrix)}
+    V.wBody.instanceMatrix.needsUpdate=V.wHead.instanceMatrix.needsUpdate=V.wLog.instanceMatrix.needsUpdate=true;
+  }
+  function snap(){layout(true);for(const k of IDS){const tg=target(k);VG[k].dT=tg.t;VG[k].dH=tg.h;apply(k,true)}}
+  function resize(){const r=view.getBoundingClientRect();if(!r.width||!r.height)return;ren.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();layout(true)}
+  const ro=new ResizeObserver(resize);ro.observe(view);resize();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last=performance.now();
+  function frame(now){
+    const dt=Math.min(.1,(now-last)/1000);last=now;
+    if(S.playing){S.acc+=dt*S.speed;while(S.acc>=.9&&S.playing){S.acc-=.9;advance()}}
+    layout(false);
+    for(const k of IDS){const V=VG[k],tg=target(k),a=reduce?1:Math.min(1,dt*4);V.dT+=(tg.t-V.dT)*a;V.dH+=(tg.h-V.dH)*a;apply(k,false);if(V.grp.visible)walkers(k,S.playing?dt*Math.min(2.5,Math.sqrt(S.speed)):0)}
+    ctl.update();ren.render(scene,cam);requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame);
+  return {label,snap};
+}
+
+/* ================= 6b. 가설 카드와 단계별 안내 ================= */
+var guideReady=false;
+const GS={step:0,hyp:{forest:'',hunger:'',why:''},note:'',done:[],fold:false};
+try{Object.assign(GS,JSON.parse(localStorage.getItem('commons-guide')||'{}'))}catch(e){}
+const gsave=()=>{try{localStorage.setItem('commons-guide',JSON.stringify(GS))}catch(e){}};
+const STEPS=['가설 세우기','1단계 · 두 마을','2단계 · 네 마을','사건 넣기','반복 실험','정리'];
+const anyEv=()=>Object.values(W.p.ev||{}).some(Boolean);
+function gDone(i){
+  if(i===0)return !!(GS.hyp.forest&&GS.hyp.hunger);
+  if(i===1)return S.stage===1&&W.year>=50;
+  if(i===2)return S.stage===2&&W.year>=100&&!anyEv();
+  if(i===3)return S.stage===2&&W.year>=100&&anyEv();
+  if(i===4)return !!(S.ep&&S.ep.stage===2&&S.ep.n>=30);
+  if(i===5)return GS.note.trim().length>0;
+}
+// a village that went barren in most runs has no people left to be hungry: rank it last for hunger
+function epRank(E){const ks=E.stage===1?['free','comm']:IDS,fin=k=>E.res[k].band[E.Y][1],hung=k=>mean(E.res[k].peak),gone=k=>mean(E.res[k].barren)>=.5;
+  return {f:[...ks].sort((a,b)=>fin(b)-fin(a)),h:[...ks].sort((a,b)=>(gone(a)-gone(b))||(hung(a)-hung(b))),fin,hung}}
+function hypCard(){
+  const h=GS.hyp;if(!h.forest)return '<div class="hcard"><h4>내 가설</h4><p>아직 가설을 세우지 않았습니다. 1번 단계에서 먼저 예측해 보세요.</p></div>';
+  let res='';
+  if(S.ep&&S.ep.stage===2){const r=epRank(S.ep);
+    const line=(q,top,val,pick,unit)=>{const tie=top.length>1&&Math.abs(val(top[0])-val(top[1]))<.02,ok=top[0]===pick,near=!ok&&tie&&top[1]===pick;
+      return `<p>${q}: 내 예측 <b>${esc(names[pick])}</b> → 결과 <b>${esc(names[top[0]])}</b> (${Math.round(val(top[0])*100)}%${unit}) <span class="${ok||near?'ok':'no'}">${ok?'맞음':near?'거의 맞음':'다름'}</span>${tie?` <span class="note">1위와 2위(${esc(names[top[1]])}) 차이가 2%p도 안 됨</span>`:''}</p>`};
+    res=line('숲이 가장 많이 남은 마을',r.f,r.fin,h.forest,', 100년째 평균')+line('가장 덜 굶은 마을',r.h,r.hung,h.hunger,', 최대 배고픈 사람 평균')+`<p class="note">${S.ep.n}판 반복 실험 결과로 비교했습니다${evOn({ev:S.ep.ev||{}}).length?` (사건: ${evOn({ev:S.ep.ev}).join(', ')})`:''}. 절반 넘는 판에서 황폐해진 마을은 '덜 굶은 마을'에서 뺐습니다. 사람이 떠나 굶을 사람도 없기 때문입니다.</p>`;
+  } else res='<p class="note">4번 반복 실험(2단계, 30판 이상)을 하면 여기에서 결과와 비교됩니다.</p>';
+  return `<div class="hcard"><h4>내 가설</h4><p>숲이 가장 많이 남을 마을: <b>${esc(names[h.forest])}</b> · 가장 덜 굶을 마을: <b>${esc(names[h.hunger])}</b></p>${h.why?`<p>이유: ${esc(h.why)}</p>`:''}${res}</div>`;
+}
+const pick=q=>`<div class="pick" role="group">${IDS.map(k=>`<button data-q="${q}" data-k="${k}" style="--c:var(--${k})" aria-pressed="${GS.hyp[q]===k}">${esc(names[k])}</button>`).join('')}</div>`;
+function gStatus(i){
+  if(i===1)return S.stage!==1?'지금은 2단계 화면입니다. 위 버튼으로 1단계를 준비하세요.':`진행: <b>${W.year} / 50년</b>`;
+  if(i===2)return S.stage!==2?'지금은 1단계 화면입니다. 위 버튼으로 2단계를 준비하세요.':anyEv()?'사건 체크를 모두 끄고 해 보세요. 사건 없이 규칙만의 차이를 먼저 봅니다.':`진행: <b>${W.year} / 100년</b>`;
+  if(i===3){const on=evOn(W.p);return S.stage!==2?'2단계 화면에서 해 보세요.':!on.length?'아래 <b>사건</b> 칸에서 하나 이상 체크하세요.':`켜 둔 사건: <b>${on.join(', ')}</b> · 진행: <b>${W.year} / 100년</b>`}
+  if(i===4)return S.ep?`마지막 반복 실험: <b>${S.ep.n}판</b>, ${S.ep.stage}단계`:'아직 반복 실험을 하지 않았습니다.';
+  return '';
+}
+function renderGuide(){
+  $('gsteps').innerHTML=STEPS.map((t,i)=>`<li><button data-g="${i}" class="${GS.done.includes(i)?'done':''}" ${GS.step===i?'aria-current="step"':''}><span class="n">${i+1}</span>${t}</button></li>`).join('');
+  $('guide').classList.toggle('fold',GS.fold);$('gfold').textContent=GS.fold?'펼치기':'접기';$('gfold').setAttribute('aria-expanded',!GS.fold);
+  const i=GS.step,nxt=i<5?`<div class="row"><button class="btn main" data-gnext ${GS.done.includes(i)?'':'disabled'}>다음 단계</button>${GS.done.includes(i)?'':'<span class="note">이 단계를 마치면 눌러집니다</span>'}</div>`:'';
+  let h='';
+  if(i===0)h=`<p class="gtask">실험 전에 예측해 봅시다. 정답을 맞히는 게 목표가 아닙니다. 나중에 결과와 비교하며 왜 달랐는지 생각하는 게 목표입니다.</p>
+    <p class="gq"><b>질문 1.</b> 100년 뒤 숲이 가장 많이 남을 마을은?</p>${pick('forest')}
+    <p class="gq"><b>질문 2.</b> 100년 동안 사람들이 가장 덜 굶을 마을은?</p>${pick('hunger')}
+    <label class="gq" for="gwhy"><b>이유</b> (한 줄)</label><input class="gin" id="gwhy" maxlength="120" placeholder="예: 서로 지켜보면 아무도 몰래 더 베지 못할 것 같아서" value="${esc(GS.hyp.why)}">
+    <p class="note">각 마을 카드의 논문 버튼을 누르면 마을 규칙을 읽을 수 있습니다.</p>`;
+  if(i===1)h=`<p class="gtask">먼저 규칙이 없는 <b>${esc(names.free)}</b>과 스스로 규칙을 정하는 <b>${esc(names.comm)}</b>만 50년 지켜봅니다.</p>
+    <div class="row"><button class="btn" data-gdo="s1">1단계 준비하기</button><button class="btn main" data-gdo="play">재생</button></div>
+    <p class="gst" id="gstat">${gStatus(1)}</p>
+    <p class="gq"><b>관찰.</b> 두 마을의 숲 그래프는 몇 년째쯤 갈라지나요? 주민들이 나무를 베러 가는 길은 어떻게 달라지나요?</p>`;
+  if(i===2)h=`<p class="gtask">네 마을을 모두 열고 100년을 지켜봅니다. 사건은 아직 넣지 않습니다.</p>
+    <div class="row"><button class="btn" data-gdo="s2">2단계 준비하기</button><button class="btn main" data-gdo="play">재생</button></div>
+    <p class="gst" id="gstat">${gStatus(2)}</p>
+    <p class="gq"><b>관찰.</b> ${esc(names.private)}에서 땅이 없는 사람은 어떻게 되나요? ${esc(names.gov)}은 조사가 늦을 때 무슨 일이 생기나요?</p>`;
+  if(i===3)h=`<p class="gtask">이제 세상에 위험을 더합니다. 아래 <b>사건</b> 칸에서 가뭄, 산불, 이주민 중 하나 이상 체크하고 100년을 돌립니다. 언제 일어날지는 운입니다.</p>
+    <div class="row"><button class="btn" data-gdo="ev">사건 칸으로 이동</button><button class="btn main" data-gdo="play">재생</button></div>
+    <p class="gst" id="gstat">${gStatus(3)}</p>
+    <p class="gq"><b>관찰.</b> 사건이 일어난 뒤 가장 잘 버틴 마을은? 창고 덕분일까요, 숲을 쓰는 규칙 덕분일까요?</p>`;
+  if(i===4)h=`<p class="gtask">한 판은 운일 수 있습니다. 같은 설정으로 100판을 돌려 경향을 확인하고, 내 가설과 비교합니다.</p>
+    <div class="row"><button class="btn main" data-gdo="ep">100판 반복 실험 하기</button></div>
+    <p class="gst" id="gstat">${gStatus(4)}</p>${hypCard()}`;
+  if(i===5)h=`${hypCard()}
+    <label class="gq" for="gnote"><b>정리.</b> 내 가설과 결과가 같았나요, 달랐나요? 그 까닭은 무엇일까요? 우리 주변의 공유자원(바다, 공원, 공기)에는 어떤 규칙이 어울릴까요?</label>
+    <textarea class="gin" id="gnote" rows="4" maxlength="800" placeholder="세 문장 이상 써 보세요">${esc(GS.note)}</textarea>
+    <div class="row"><button class="btn main" data-gdo="copy">가설·결과·정리 복사</button><button class="btn" data-gdo="clear">새로 시작</button><span class="note" id="gcopied"></span></div>
+    <p class="note">쓴 내용은 이 기기 브라우저에만 저장됩니다. 제출할 때는 복사해서 붙여 넣으세요.</p>`;
+  $('gbody').innerHTML=h+nxt;
+}
+function guideCheck(){
+  let ch=false;for(let i=0;i<6;i++)if(!GS.done.includes(i)&&gDone(i)){GS.done.push(i);ch=true}
+  if(ch){gsave();renderGuide()}else{const s=$('gstat');if(s)s.innerHTML=gStatus(GS.step)}
+}
+$('gfold').onclick=()=>{GS.fold=!GS.fold;gsave();renderGuide()};
+$('guide').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.g!=null){GS.step=+b.dataset.g;gsave();renderGuide();return}
+  if(b.hasAttribute('data-gnext')){GS.step=Math.min(5,GS.step+1);gsave();renderGuide();$('guide').scrollIntoView({block:'nearest'});return}
+  if(b.dataset.q){GS.hyp[b.dataset.q]=b.dataset.k;gsave();renderGuide();guideCheck();return}
+  const d=b.dataset.gdo;
+  if(d==='s1')setStage(1);
+  if(d==='s2'){document.querySelectorAll('[data-ev]').forEach(c=>c.checked=false);setStage(2)}
+  if(d==='play'){if(!S.playing)togglePlay();$('stage').scrollIntoView({behavior:'smooth',block:'start'})}
+  if(d==='ev'){if(S.stage!==2)setStage(2);const el=document.querySelector('[data-ev]').closest('.box');el.scrollIntoView({behavior:'smooth',block:'center'});document.querySelector('[data-ev]').focus()}
+  if(d==='ep'){if(S.stage!==2)setStage(2);document.querySelector('[data-n="100"]').click();$('runep').click();$('runep').closest('section').scrollIntoView({behavior:'smooth',block:'start'})}
+  if(d==='copy'){const hy=GS.hyp,lines=[`[공유지의 비극 실험 정리]`,`가설: 숲이 가장 많이 남을 마을 ${hy.forest?names[hy.forest]:'-'}, 가장 덜 굶을 마을 ${hy.hunger?names[hy.hunger]:'-'}${hy.why?` (이유: ${hy.why})`:''}`];
+    if(S.ep&&S.ep.stage===2){const r=epRank(S.ep);lines.push(`결과(${S.ep.n}판): 숲이 가장 많이 남은 마을 ${names[r.f[0]]} ${Math.round(r.fin(r.f[0])*100)}%, 가장 덜 굶은 마을 ${names[r.h[0]]} (최대 배고픈 사람 평균 ${Math.round(r.hung(r.h[0])*100)}%)`)}
+    lines.push(`정리: ${GS.note.trim()||'-'}`);
+    navigator.clipboard.writeText(lines.join('\n')).then(()=>$('gcopied').textContent='복사됨',()=>$('gcopied').textContent='복사 실패')}
+  if(d==='clear'){if(confirm('가설과 정리를 지우고 처음부터 할까요?')){GS.step=0;GS.hyp={forest:'',hunger:'',why:''};GS.note='';GS.done=[];gsave();renderGuide()}}
+});
+$('guide').addEventListener('input',e=>{
+  if(e.target.id==='gwhy'){GS.hyp.why=e.target.value;gsave()}
+  if(e.target.id==='gnote'){GS.note=e.target.value;gsave();if(!GS.done.includes(5)&&GS.note.trim()){GS.done.push(5);gsave();const b=document.querySelector('#gsteps [data-g="5"]');if(b)b.classList.add('done')}}
+});
+
+/* ================= 7. 시작 ================= */
+reset(false);drawLegend();renderGuide();guideReady=true;guideCheck();
+G=build3D();
+if(G)G.snap();
+if(!G){setInterval(()=>{if(S.playing)advance()},900/S.speed)}
+const ro2=new ResizeObserver(()=>{drawLive();drawEp()});ro2.observe($('ch1'));ro2.observe($('ch2'));
+window.__sim={newWorld,step,IDS,reset,advance,runEpochs,mean,get W(){return W},S};
+}
+</script>
+</body>
+</html>
