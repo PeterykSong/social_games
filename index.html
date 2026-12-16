@@ -75,6 +75,19 @@ section.sec > p.lead{margin:0 0 12px;color:var(--soft);max-width:70ch}
 .chart canvas{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0;font-size:14px}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.legend span.dash::before{height:0;border-top:3px dashed var(--c);border-radius:0;width:18px;background:none;vertical-align:3px}
+/* fold-out notes */
+.more{display:grid;gap:8px}
+.more details{background:var(--panel);border-radius:12px;padding:0 14px}
+.more summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font-family:Jua,sans-serif;font-size:19px;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more summary::before{content:"▸";transition:transform .15s;color:var(--accent)}
+.more details[open] summary::before{transform:rotate(90deg)}
+.more .body{padding:0 0 12px;max-width:78ch}
+.more .body p,.more .body li{font-size:15.5px;margin:4px 0}
+.more .body h4{margin:12px 0 2px;font-size:16px}
+.more .body ul{padding-left:20px;margin:4px 0}
+.more dl{margin:4px 0}.more dt{font-weight:700;margin-top:8px}.more dd{margin:0 0 0 0;font-size:15px}
 .tabs{margin-bottom:8px}
 /* epoch result */
 .ep{display:grid;gap:8px;margin-top:12px}
@@ -219,8 +232,112 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:13.5px}
   <div class="ep" id="ep"></div>
 </section>
 
+<section class="sec" id="about">
+  <h2>모형 더 알아보기</h2>
+  <p class="lead">제목을 누르면 펼쳐집니다. 결과를 해석하기 전에, 이 모형이 무엇을 가정했고 무엇을 빼먹었는지 알아 두세요. 어느 마을이 "이겼다"는 결론은 이 가정들 위에서만 성립합니다.</p>
+  <div class="more">
+    <details><summary>모형에 없는 현실의 비용</summary><div class="body">
+      <p>이 모형은 숲, 사람, 먹을 것만 셉니다. 현실에서는 규칙마다 다른 비용이 더 듭니다.</p>
+      <h4>울타리마을 (사유재산)</h4>
+      <ul>
+        <li><b>울타리를 칠 수 없는 자원:</b> 물고기, 지하수, 공기, 철새처럼 움직이거나 흐르는 자원은 나눠 갖기 어렵습니다. 바다를 나라별로 나눠도(배타적 경제수역) 그 밖의 바다에서는 남획이 이어집니다.</li>
+        <li><b>나누고 지키는 비용:</b> 측량, 등기, 법원, 경비가 필요합니다. 경계를 두고 다투는 비용도 큽니다. 모형에는 땅 없는 사람이 늘수록 관리비가 오르는 것만 넣었습니다.</li>
+        <li><b>쫓겨나는 사람:</b> 16~19세기 영국의 인클로저(공유지에 울타리 치기)로 양털과 곡물 생산은 늘었지만, 공유지에 기대 살던 많은 농민이 땅을 잃고 도시로 떠났습니다.</li>
+        <li><b>위험을 혼자 지기:</b> 땅마다 날씨와 산불 운이 다르면, 자기 땅에 흉년이 든 주인은 혼자 버텨야 합니다. 스위스 퇴르벨의 높은 산 목초지는 이 위험을 나누려고 수백 년 동안 공동 소유로 남았습니다. 이 모형은 사건이 마을 전체에 똑같이 일어나서 이 장점이 빠져 있습니다.</li>
+        <li><b>담 밖으로 넘어가는 손해:</b> 내 땅의 숲을 다 베면 산사태와 홍수가 이웃 마을까지 덮칩니다. 사유재산이어도 손해가 모두 주인에게 돌아가지는 않습니다(외부 효과).</li>
+        <li><b>쪼개지는 땅:</b> 상속을 거듭하면 땅이 잘게 나뉘어, 한 사람 몫으로는 살기 어려워집니다.</li>
+      </ul>
+      <h4>관청마을 (정부 관리)</h4>
+      <ul>
+        <li><b>부패:</b> 단속하는 사람이 뇌물을 받고 눈감아 주면 규칙이 무너집니다.</li>
+        <li><b>신뢰 잃기:</b> 주민이 정한 규칙이 아니면 "어차피 정부 숲"이라며 지키려 하지 않을 수 있습니다. 네팔의 산림 국유화가 그런 예입니다.</li>
+        <li><b>좋은 점도 빠져 있음:</b> 정부는 여러 마을을 묶어 큰 재해를 돕고, 마을끼리의 다툼을 중재할 수 있습니다. 이 모형에는 마을이 하나뿐이라 이 장점이 없습니다.</li>
+      </ul>
+      <h4>두레마을 (공동체 자치)</h4>
+      <ul>
+        <li><b>회의와 갈등:</b> 모두가 동의하는 규칙을 만드는 데 시간이 오래 걸리고, 다툼이 생깁니다.</li>
+        <li><b>바깥 사람 막기:</b> 경계가 분명해야 잘 된다는 말은, 새로 온 사람이나 소수를 쉽게 배제할 수 있다는 뜻이기도 합니다.</li>
+        <li><b>바깥 압력:</b> 시장 가격이 크게 오르거나 외부 기업이 들어오면 작은 공동체의 규칙만으로는 버티기 어렵습니다.</li>
+      </ul>
+      <h4>자유마을 (규칙 없음)</h4>
+      <ul>
+        <li><b>현실의 공유지는 대부분 "규칙 없음"이 아닙니다.</b> 관습, 이웃의 눈, 체면 같은 보이지 않는 규칙이 있습니다. 자유마을은 그런 것까지 모두 없는 극단적인 경우입니다.</li>
+      </ul>
+    </div></details>
+
+    <details><summary>이 모형의 가정</summary><div class="body">
+      <ul>
+        <li><b>똑같은 출발:</b> 네 마을은 숲 크기, 회복 속도, 처음 인구(50명), 날씨, 욕심이 모두 같습니다. 숲을 쓰는 규칙만 다릅니다.</li>
+        <li><b>숲의 성장:</b> 숲은 반쯤 차 있을 때 가장 빨리 자라고, 꽉 차면 더 자라지 않습니다(로지스틱 성장, Schaefer 1954). 해마다 날씨에 따라 성장이 ±15%쯤 달라집니다.</li>
+        <li><b>황폐화:</b> 숲이 5% 아래로 3년 이어지면 흙이 쓸려 가 다시 자라지 않는다고 봅니다. 사람도 모두 떠납니다.</li>
+        <li><b>먹고 사는 법:</b> 한 사람은 한 해에 나무 1만큼을 먹을 것으로 바꿔야 살 수 있습니다. 충분히 먹으면 인구가 한 해 최대 4.5% 늘고, 굶은 사람의 30%는 그해 죽거나 떠납니다.</li>
+        <li><b>관리 비용:</b> 수확 중 일부가 관리에 쓰입니다. 자유마을 0%, 두레마을 5%, 울타리마을 8%(땅 없는 사람이 늘면 최대 25%까지), 관청마을 15%.</li>
+        <li><b>창고:</b> 남는 몫의 일부를 모아 두고 흉년에 씁니다. 창고는 해마다 10%씩 썩습니다.</li>
+        <li><b>사건:</b> 가뭄·산불·이주민은 네 마을에 같은 해, 같은 크기로 일어납니다.</li>
+        <li><b>울타리마을의 땅 없는 사람:</b> 소유자가 먼저 먹고 남은 것을 받습니다. 그래도 모자라면 울타리 안 숲을 몰래 벱니다. 숲이 60% 이상 남아 있으면 부족분의 60%를 채우고, 숲이 줄수록 그 몫도 줄어듭니다(한 해에 숲의 10%까지).</li>
+        <li><b>닫힌 세계:</b> 마을 사이에 이동, 교역, 돈, 시장 가격이 없습니다.</li>
+        <li><b>바뀌지 않는 규칙:</b> 100년 동안 규칙도, 사람의 생각도 바뀌지 않습니다.</li>
+      </ul>
+    </div></details>
+
+    <details><summary>한계: 이 결과를 그대로 믿으면 안 되는 이유</summary><div class="body">
+      <ul>
+        <li><b>계수는 맞춘 값입니다.</b> 두레마을의 감시가 무너지는 인구(80명), 관청의 조사 간격(5년), 조사 오차(±25%) 같은 값은 논문의 결론이 잘 드러나도록 정한 것입니다. 값을 바꾸면 순위도 바뀝니다. 이 모형은 "증명"이 아니라 "생각 실험"입니다.</li>
+        <li><b>무엇을 재느냐가 결론을 바꿉니다.</b> 숲이 많이 남은 마을, 평균적으로 덜 굶은 마을, 가장 힘든 사람이 덜 굶은 마을은 서로 다를 수 있습니다. 반복 실험에서 울타리마을의 "땅 없는 사람만" 줄을 꼭 함께 보세요.</li>
+        <li><b>사람을 덩어리로 다룹니다.</b> 울타리마을만 소유자와 땅 없는 사람 두 집단으로 나눴고, 다른 마을은 모두 똑같은 사람으로 봅니다. 실제로는 어느 마을에나 더 가진 사람과 덜 가진 사람이 있습니다.</li>
+        <li><b>사람이 배우지 않습니다.</b> 실제 사람들은 숲이 줄어드는 것을 보고 규칙을 고치거나, 반대로 마지막 나무까지 서둘러 베기도 합니다.</li>
+        <li><b>울타리마을 주인은 완벽합니다.</b> 자라는 만큼만 정확히 베고 절대 욕심내지 않습니다. 현실의 주인은 돈이 급하면 숲을 한꺼번에 팔아 치우기도 합니다.</li>
+        <li><b>현실 사례는 성공과 실패가 섞여 있습니다.</b> Ostrom도 공동체 자치가 늘 성공한다고 하지 않았습니다. 사유화와 정부 관리가 잘 된 곳도, 실패한 곳도 있습니다.</li>
+      </ul>
+    </div></details>
+
+    <details><summary>실제 사례 더 보기</summary><div class="body">
+      <ul>
+        <li><b>캐나다 뉴펀들랜드 대구 어장 (1992):</b> 수백 년 동안 대구가 넘치던 바다였지만, 큰 배와 새 기술로 너무 많이 잡아 대구가 거의 사라졌습니다. 정부가 대구잡이를 금지했고 수만 명이 일자리를 잃었습니다. 30년이 지나도 예전만큼 돌아오지 않았습니다.</li>
+        <li><b>제주 해녀의 마을 어장:</b> 해녀 공동체가 물질하는 기간, 잡아도 되는 소라·전복의 크기, 쉬는 바다를 스스로 정해 지켜 왔습니다. 2016년 유네스코 인류무형문화유산이 되었습니다.</li>
+        <li><b>조선의 송계(松契):</b> 마을 사람들이 계를 만들어 함께 쓰는 산의 소나무를 지키고, 몰래 벤 사람에게 벌을 주었습니다. 두레마을과 비슷한 방식입니다.</li>
+        <li><b>미국 메인주 바닷가재 어부:</b> 항구마다 어부들이 자기 바다의 경계를 정하고, 바깥 사람이 덫을 놓으면 경고하고 막았습니다. 정부 규칙(작은 가재·알 밴 가재 놓아주기)과 함께 쓰였습니다.</li>
+        <li><b>아이슬란드·뉴질랜드의 어획 할당제:</b> 잡을 수 있는 양을 나눠 사고팔 수 있게 한, 바다의 "울타리" 방식입니다. 물고기 수는 지켰다는 평가가 많지만, 할당량이 몇몇 큰 회사로 모이면서 작은 어촌이 쇠퇴했다는 비판도 받습니다.</li>
+        <li><b>영국의 인클로저:</b> 공유지를 사유지로 바꾸며 생산은 늘었지만, 땅을 잃은 농민이 많이 생겼습니다. 울타리마을의 땅 없는 사람과 비교해 보세요.</li>
+      </ul>
+    </div></details>
+
+    <details><summary>토론 질문</summary><div class="body">
+      <ul>
+        <li>숲이 가장 많이 남은 마을과 사람이 가장 덜 굶은 마을이 다르다면, 어느 쪽이 "더 좋은" 마을일까요? 누구에게 좋은 마을일까요?</li>
+        <li>울타리마을의 땅 없는 사람이 몰래 숲을 벤다면, 그것은 도둑질일까요, 살기 위한 행동일까요? 마을은 어떻게 대응해야 할까요?</li>
+        <li>이주민이 왔을 때 두레마을과 울타리마을은 각각 어떻게 대응할까요? 우리 사회라면 어떻게 해야 할까요?</li>
+        <li>바다, 공기, 학교 운동장, 공공 와이파이에는 어떤 규칙이 어울릴까요? 울타리를 칠 수 있는 자원인가요?</li>
+        <li>네 가지 규칙을 섞을 수 있다면, 어떤 조합을 만들고 싶나요?</li>
+      </ul>
+    </div></details>
+
+    <details><summary>용어 풀이</summary><div class="body">
+      <dl>
+        <dt>공유자원</dt><dd>여럿이 함께 쓰고(누구를 막기 어렵고), 한 사람이 쓰면 다른 사람 몫이 줄어드는 자원. 숲, 어장, 지하수, 목초지.</dd>
+        <dt>공유지의 비극</dt><dd>각자에게는 합리적인 선택이 모두에게는 나쁜 결과(자원 고갈)로 이어지는 현상. Hardin(1968)이 이름 붙였습니다.</dd>
+        <dt>무임승차</dt><dd>비용은 내지 않고 이익만 얻으려는 행동. 남들이 아낄 때 나 혼자 더 베는 것.</dd>
+        <dt>재산권</dt><dd>자원을 쓰고, 다른 사람을 막고, 팔 수 있는 권리. Demsetz(1967)는 자원이 귀해지면 재산권이 생긴다고 보았습니다.</dd>
+        <dt>외부 효과</dt><dd>내 행동의 이익이나 손해가 값을 치르지 않은 다른 사람에게 넘어가는 것. 산사태가 이웃 땅을 덮치는 경우.</dd>
+        <dt>지대(초과 이익)</dt><dd>일한 대가와 비용을 다 빼고도 남는 이익. Gordon(1954)은 주인 없는 어장에서 이것이 사라질 때까지 어부가 늘어난다고 했습니다.</dd>
+        <dt>설계 원칙</dt><dd>오래 살아남은 공동체 자치의 공통점 8가지(Ostrom 1990). 분명한 경계, 주민이 정하는 규칙, 서로 감시, 단계적 제재, 쉬운 분쟁 해결 등.</dd>
+      </dl>
+    </div></details>
+
+    <details><summary>선생님께: 수업에서 쓰는 팁</summary><div class="body">
+      <ul>
+        <li><b>한 번에 하나만 바꾸기:</b> 욕심, 회복 속도, 사건 중 하나만 바꿔 비교하게 하면 변인 통제를 함께 배울 수 있습니다.</li>
+        <li><b>짝과 같은 판 번호:</b> 같은 번호로 다른 설정을 돌리면, 날씨와 운이 같아 규칙의 차이만 남습니다.</li>
+        <li><b>극단값 실험:</b> 욕심 0과 1, 회복 속도 0.1과 0.4를 각각 해 보면 마을별 강점과 약점이 선명해집니다.</li>
+        <li><b>지표 바꿔 보기:</b> 숲 그래프와 배고픈 사람 그래프를 번갈아 보게 하고, 울타리마을의 점선(땅 없는 사람)에 주목하게 하세요.</li>
+        <li><b>"모형 비판하기"도 좋은 활동입니다:</b> 위 가정 중 하나를 골라 "이게 바뀌면 결과가 어떻게 될까?"를 예측하게 해 보세요.</li>
+      </ul>
+    </div></details>
+  </div>
+</section>
+
 <footer>
-  모형은 Schaefer(1954)의 숲 성장식, Hardin(1968), Demsetz(1967), Ostrom(1990), Brander &amp; Taylor(1998)를 바탕으로 교육용으로 단순화했습니다. 계수는 문헌의 결론이 나오도록 맞춘 값이며 실제 수치를 예측하지 않습니다. 논문 요약의 서지 정보는 수업 전에 원문과 대조해 주세요. 프로토타입 v0.5.<br>
+  모형은 Schaefer(1954)의 숲 성장식, Hardin(1968), Demsetz(1967), Ostrom(1990), Brander &amp; Taylor(1998)를 바탕으로 교육용으로 단순화했습니다. 계수는 문헌의 결론이 나오도록 맞춘 값이며 실제 수치를 예측하지 않습니다. 논문 요약의 서지 정보는 수업 전에 원문과 대조해 주세요. 자세한 가정과 한계는 위 "모형 더 알아보기"를 보세요. 프로토타입 v0.8.<br>
   이 시뮬레이션은 Claude(Anthropic)로 작성했습니다. 문의: <a href="mailto:peteryksong@gmail.com">peteryksong@gmail.com</a>
 </footer>
 </div>
@@ -234,13 +351,15 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:13.5px}
 /* ================= 1. 시뮬레이션 (명세서 그대로) ================= */
 const K=1000, SEED_IN=3, SAVE=0.10, CAPY=1, DECAY=0.10, BARREN_R=50, BARREN_Y=3, CLIM=0.15;
 const EV_P={drought:.02,fire:.03,migrate:.015}, FREE_SAVE=0.20;
+// private village: guarding the fence costs more as landless people pile up; hungry landless poach inside the fence
+const FENCE_PER=0.002, FENCE_MAX=0.25, POACH=0.6, POACH_MAX=0.10;
 const IDS=['free','private','gov','comm'];
 const COST={free:0,private:.08,gov:.15,comm:.05};
 const rng=seed=>{let a=(seed>>>0)||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 const gauss=r=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())};
 function newWorld(p){
   const v={};
-  for(const k of IDS) v[k]={R:800,pop:50,quota:0,S:0,low:0,barren:0,open:false,hungry:0,landless:0,flags:{},hist:[{f:.8,p:50,h:0,s:0}]};
+  for(const k of IDS) v[k]={R:800,pop:50,quota:0,S:0,low:0,barren:0,open:false,hungry:0,landless:0,hO:0,hL:0,poach:0,cost:COST[k],flags:{},hist:[{f:.8,p:50,h:0,s:0,g:0,hL:0}]};
   return {p,year:0,rnd:rng(p.seed*7919+13),erng:rng(p.seed*104729+7),drought:0,sched:{},v,news:[]};
 }
 function step(w){
@@ -258,14 +377,15 @@ function step(w){
   r*=Math.max(.3,1+gauss(rnd)*CLIM);
   for(const k of IDS){
     const v=w.v[k];
-    if(v.barren){v.hist.push({f:v.R/K,p:0,h:0,s:0});continue}
+    if(v.barren){v.hist.push({f:v.R/K,p:0,h:0,s:0,g:0,hL:0});continue}
     if(evs.includes('fire')) v.R*=.6;
     if(evs.includes('migrate')) v.pop*=1.6;
     const R=v.R,pop=v.pop,g=r*R*(1-R/K);
     v.S*=1-DECAY;
     const base=k==='private'?Math.min(pop,50):pop;
     const ws=k==='free'?0:Math.min(SAVE*base,Math.max(0,base*CAPY-v.S));
-    const want=(pop*(1+1.2*p.greed)+ws)/(1-COST[k]);
+    const cost=k==='private'?Math.min(FENCE_MAX,COST.private+FENCE_PER*Math.max(0,pop-50)):COST[k];v.cost=cost;
+    const want=(pop*(1+1.2*p.greed)+ws)/(1-cost);
     const cap=.35*R; let H;
     if(k==='free') H=Math.min(want,cap);
     else if(k==='private') H=Math.min(want,Math.max(0,.95*g+Math.max(0,R-.6*K)*.15));
@@ -278,11 +398,16 @@ function step(w){
     }
     H=Math.min(H,R);v.H=H;
     v.R=Math.max(0,Math.min(K,R+g-H+SEED_IN));
-    const food=H*(1-COST[k]);let hungry,eaten;
+    const food=H*(1-cost);let hungry,eaten;v.hO=0;v.hL=0;v.poach=0;
     if(k==='private'){
       const O=Math.min(pop,50),L=pop-O;let of=Math.min(food,O*1.3);const rest=food-of;
       if(of>=O*.95){const put=Math.min(ws,of);v.S+=put;of-=put}else{const t=Math.min(v.S,O-of);v.S-=t;of+=t}
-      hungry=Math.max(0,O-of)+Math.max(0,L-rest);eaten=of+rest;v.landless=L;
+      // landless people who are still short climb the fence: they get part of the gap from the owners' forest
+      // the thinner the forest, the fewer trees there are to take unseen
+      const shortL=Math.max(0,L-rest),poach=Math.min(shortL*POACH*Math.min(1,R/(.6*K)),POACH_MAX*v.R);
+      v.R-=poach;v.H+=poach;v.poach=poach;
+      const hO=Math.max(0,O-of),hL=Math.max(0,shortL-poach);
+      hungry=hO+hL;eaten=of+rest+poach;v.landless=L;v.hO=O>0?hO/O:0;v.hL=L>=1?hL/L:0;
     } else {
       eaten=food;
       if(k==='free'){ // each household keeps 20% of what it took beyond need, and eats only from its own store
@@ -299,8 +424,9 @@ function step(w){
     const death=hungry*.3+pop*.005;
     v.pop=Math.max(3,pop+birth-death);v.hungry=hungry/pop;
     v.low=v.R<BARREN_R?v.low+1:0;
-    if(v.low>=BARREN_Y){v.barren=y;v.pop=0;v.hungry=0;v.landless=0}
-    v.hist.push({f:v.R/K,p:v.pop,h:v.hungry,s:v.S});
+    if(v.low>=BARREN_Y){v.barren=y;v.pop=0;v.hungry=0;v.landless=0;v.hO=0;v.hL=0}
+    // g: hunger of the worst-off group (owners or landless in the private village, everyone elsewhere)
+    v.hist.push({f:v.R/K,p:v.pop,h:v.hungry,s:v.S,g:k==='private'?Math.max(v.hO,v.hL):v.hungry,hL:v.hL});
   }
 }
 
@@ -316,8 +442,8 @@ const INFO={
  private:{rule:'사유재산 — 숲을 나눠 가짐',pos:'tr',sx:1,sz:-1,
   title:'재산권 이론',cite:'Demsetz, H. (1967). Toward a Theory of Property Rights. American Economic Review, 57(2).',
   claim:'자원에 주인이 생기면, 아껴 쓴 이익이 그 주인에게 돌아간다. 그래서 주인은 미래를 생각해 자원을 관리한다. 모피 무역이 커진 뒤 사냥 구역을 가족별로 나눈 캐나다 원주민의 사례가 유명하다.',
-  here:'처음 50명이 숲을 나눠 갖고, 자기 몫의 숲이 자라는 만큼만 벤다. 울타리 관리에 수확의 8%가 든다. 소유자가 먼저 1인당 1.3까지 가져가고, 남는 양만 땅 없는 사람에게 돌아간다. 창고도 소유자 것이다.',
-  limit:'숲은 지켜도, 나중에 태어나거나 이주한 사람은 땅이 없다. 효율과 공평은 다른 문제다.',
+  here:'처음 50명이 숲을 나눠 갖고, 자기 몫의 숲이 자라는 만큼만 벤다. 울타리 관리에 수확의 8%가 들고, 땅 없는 사람이 1명 늘 때마다 0.2%p씩 더 든다(최대 25%). 소유자가 먼저 1인당 1.3까지 가져가고, 남는 양만 땅 없는 사람에게 돌아간다. 창고도 소유자 것이다. 그래도 굶는 땅 없는 사람은 울타리 안 숲을 몰래 벤다. 숲이 넉넉하면 부족분의 60%까지 채우지만, 숲이 줄수록 몰래 벨 나무도 줄어든다(한 해에 숲의 10%까지).',
+  limit:'숲은 지켜도, 나중에 태어나거나 이주한 사람은 땅이 없다. 효율과 공평은 다른 문제다. 마을 전체 배고픔 평균은 낮아 보여도, 땅 없는 사람만 따로 보면 훨씬 높을 수 있다. 이 모형에서도 주인은 완벽하게 계산하고 규칙을 지킨다고 가정했다.',
   ask:'숲을 가장 잘 지킨 마을이 모두에게 좋은 마을이었을까?'},
  gov:{rule:'정부 관리 — 할당량과 단속',pos:'bl',sx:-1,sz:1,
   title:'정부 규제와 그 한계',cite:'Hardin (1968)의 "서로 동의한 강제" 해법 · Ostrom (1990)의 중앙 관리 비판 · 네팔 1957년 산림 국유화 사례',
@@ -384,6 +510,7 @@ function checkNews(){
     if(v.R/K<.5&&!fl.half){fl.half=1;notify(`${nm} 숲이 절반으로`,1)}
     if(v.R/K<.1&&!fl.ten){fl.ten=1;notify(`${nm} 숲이 거의 사라졌다`,1)}
     if(v.hungry>.3&&!fl.h){fl.h=1;notify(`${nm}에 굶주림 (${Math.round(v.hungry*100)}%)`,1)}
+    if(k==='private'&&v.poach>.5&&!fl.poach){fl.poach=1;notify(`${nm}: 굶는 땅 없는 사람들이 울타리 안 숲을 몰래 베기 시작했습니다`,1)}
     if(k==='comm'&&v.pop>80&&!fl.big){fl.big=1;notify(`${nm} 인구 80명 돌파: 서로 감시하기 어려워짐`,1)}
   }
 }
@@ -432,7 +559,7 @@ function updateUI(){
     $('s-'+k).textContent=(v.pop>0?pctTxt(Math.min(1,v.S/Math.max(1,k==='private'?Math.min(v.pop,50):v.pop))):'—');
     let st='';
     if(v.barren)st=`황폐화 (${v.barren}년째)`;
-    else if(k==='private'&&v.landless>=1)st=`땅 없는 사람 ${Math.round(v.landless)}명`;
+    else if(k==='private'&&v.landless>=1)st=`땅 없는 사람 ${Math.round(v.landless)}명 · 그중 배고픈 사람 ${pctTxt(v.hL)}${v.poach>.5?' · 몰래 베는 중':''}`;
     else if(k==='gov')st=v.open?'나라 창고 열림':'';
     $('x-'+k).textContent=st;
   }
@@ -453,24 +580,26 @@ function drawLive(){
   const m=S.metric,ymax=m==='p'?Math.max(100,...active().map(k=>Math.max(...W.v[k].hist.map(q=>q.p)))):100;
   const {X,Y}=axes(x,w,h,ymax,m==='p'?'':'%',maxYear());
   for(const k of active()){x.strokeStyle=colorOf(k);x.lineWidth=2.5;x.beginPath();W.v[k].hist.forEach((q,i)=>{const val=m==='f'?q.f*100:m==='h'?q.h*100:q.p;i?x.lineTo(X(i),Y(val)):x.moveTo(X(i),Y(val))});x.stroke()}
+  // hunger view: the private village's landless people get their own dashed line
+  if(m==='h'&&active().includes('private')){x.strokeStyle=colorOf('private');x.lineWidth=2;x.setLineDash([6,4]);x.beginPath();W.v.private.hist.forEach((q,i)=>{const val=(q.hL||0)*100;i?x.lineTo(X(i),Y(val)):x.moveTo(X(i),Y(val))});x.stroke();x.setLineDash([])}
   for(const [y] of Object.entries(W.sched)){x.strokeStyle='rgba(200,60,20,.6)';x.setLineDash([3,3]);x.beginPath();x.moveTo(X(+y),Y(ymax));x.lineTo(X(+y),Y(0));x.stroke();x.setLineDash([])}
 }
-function drawLegend(){$('lg1').innerHTML=active().map(k=>`<span style="--c:var(--${k})">${esc(names[k])}</span>`).join('')}
-document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.metric=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawLive()});
+function drawLegend(){$('lg1').innerHTML=active().map(k=>`<span style="--c:var(--${k})">${esc(names[k])}</span>`).join('')+(S.metric==='h'&&active().includes('private')?`<span class="dash" style="--c:var(--private)">${esc(names.private)}의 땅 없는 사람만</span>`:'')}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.metric=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawLegend();drawLive()});
 
 /* ================= 5. 반복 실험 ================= */
 const pct=(a,p)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]};
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 function runEpochs(n){
   const p=params(),Y=maxYear();let evc=0;
-  const res={};for(const k of IDS)res[k]={F:[],barren:[],byear:[],peak:[],avgf:[],pop:[]};
+  const res={};for(const k of IDS)res[k]={F:[],barren:[],byear:[],peak:[],peakG:[],peakL:[],avgf:[],pop:[]};
   for(let i=0;i<n;i++){
     const w=newWorld({...p,seed:p.seed+i});
     for(let y=0;y<Y;y++)step(w);
     evc+=Object.values(w.sched).reduce((a,es)=>a+es.length,0);
     for(const k of IDS){const v=w.v[k],h=v.hist,r=res[k];
       r.F.push(h.map(q=>q.f));r.barren.push(v.barren?1:0);if(v.barren)r.byear.push(v.barren);
-      r.peak.push(Math.max(...h.map(q=>q.h)));r.avgf.push(mean(h.map(q=>q.f)));r.pop.push(h[h.length-1].p)}
+      r.peak.push(Math.max(...h.map(q=>q.h)));r.peakG.push(Math.max(...h.map(q=>q.g)));r.peakL.push(Math.max(...h.map(q=>q.hL)));r.avgf.push(mean(h.map(q=>q.f)));r.pop.push(h[h.length-1].p)}
   }
   for(const k of IDS){const r=res[k];r.band=[];for(let t=0;t<=Y;t++){const col=r.F.map(a=>a[t]);r.band.push([pct(col,.1),mean(col),pct(col,.9)])}}
   return {n,res,Y,seed:p.seed,greed:p.greed,rate:p.rate,stage:S.stage,cur:W,evOn:evOn(p),evAvg:evc/n,ev:{...p.ev}};
@@ -497,6 +626,7 @@ function renderEp(){
      <div class="met">황폐화 확률<b>${Math.round(b*100)}%${by}</b>${bar(0,b*100,b*100,100)}</div>
      <div class="met">100년 평균 숲<b>${Math.round(pct(r.avgf,.1)*100)} ~ ${Math.round(pct(r.avgf,.9)*100)}% (평균 ${Math.round(mean(r.avgf)*100)}%)</b>${bar(pct(r.avgf,.1)*100,mean(r.avgf)*100,pct(r.avgf,.9)*100,100,curF*100)}</div>
      <div class="met">최대 배고픈 사람<b>${Math.round(pct(r.peak,.1)*100)} ~ ${Math.round(pct(r.peak,.9)*100)}% (평균 ${Math.round(mean(r.peak)*100)}%)</b>${bar(pct(r.peak,.1)*100,mean(r.peak)*100,pct(r.peak,.9)*100,100,curPeak*100)}</div>
+     ${k==='private'?`<div class="met">그중 땅 없는 사람만<b>${Math.round(pct(r.peakL,.1)*100)} ~ ${Math.round(pct(r.peakL,.9)*100)}% (평균 ${Math.round(mean(r.peakL)*100)}%)</b>${bar(pct(r.peakL,.1)*100,mean(r.peakL)*100,pct(r.peakL,.9)*100,100,Math.max(...cv.hist.map(q=>q.hL||0))*100)}</div>`:''}
      <div class="met">마지막 인구<b>평균 ${Math.round(mean(r.pop))}명</b>${bar(pct(r.pop,.1),mean(r.pop),pct(r.pop,.9),120,cv.hist[cv.hist.length-1].p)}</div>
     </div></div>`}).join('')+`<p class="note">막대: 옅은 부분은 하위 10% ~ 상위 10%, 굵은 눈금은 평균, 가는 검은 선은 지금 보고 있는 한 판(${W.year}년까지)입니다. 판 번호 ${E.seed} ~ ${E.seed+E.n-1}, 욕심 ${E.greed.toFixed(2)}, 회복 속도 ${E.rate.toFixed(2)}. 사건: ${E.evOn.length?E.evOn.join(', ')+` (판마다 다른 해에, 한 판에 평균 ${E.evAvg.toFixed(1)}번)`:'없음'}.</p>`;
 }
@@ -506,7 +636,7 @@ $('copy').onclick=async()=>{
   const E=S.ep;if(!E)return;const ks=E.stage===1?['free','comm']:IDS;
   const ev=E.evOn.length?E.evOn.join(', ')+` (무작위, 한 판에 평균 ${E.evAvg.toFixed(1)}번)`:'없음';
   const txt=[`[공유지의 비극 반복 실험] ${E.n}판, 욕심 ${E.greed.toFixed(2)}, 회복 속도 ${E.rate.toFixed(2)}, 판 번호 ${E.seed}~${E.seed+E.n-1}, 사건: ${ev}`,
-   ...ks.map(k=>{const r=E.res[k];return `${names[k]}: 황폐화 ${Math.round(mean(r.barren)*100)}% / 평균 숲 ${Math.round(mean(r.avgf)*100)}% (${Math.round(pct(r.avgf,.1)*100)}~${Math.round(pct(r.avgf,.9)*100)}%) / 최대 배고픈 사람 평균 ${Math.round(mean(r.peak)*100)}% (${Math.round(pct(r.peak,.1)*100)}~${Math.round(pct(r.peak,.9)*100)}%) / 마지막 인구 평균 ${Math.round(mean(r.pop))}명`})].join('\n');
+   ...ks.map(k=>{const r=E.res[k];return `${names[k]}: 황폐화 ${Math.round(mean(r.barren)*100)}% / 평균 숲 ${Math.round(mean(r.avgf)*100)}% (${Math.round(pct(r.avgf,.1)*100)}~${Math.round(pct(r.avgf,.9)*100)}%) / 최대 배고픈 사람 평균 ${Math.round(mean(r.peak)*100)}% (${Math.round(pct(r.peak,.1)*100)}~${Math.round(pct(r.peak,.9)*100)}%)${k==='private'?`, 땅 없는 사람만 ${Math.round(mean(r.peakL)*100)}%`:''} / 마지막 인구 평균 ${Math.round(mean(r.pop))}명`})].join('\n');
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='복사됨'}catch(e){$('copy').textContent='복사 실패'}
   setTimeout(()=>$('copy').textContent='결과 복사',1500);
 };
@@ -672,15 +802,15 @@ function gDone(i){
 }
 const stageName=()=>S.stage===1?'두 마을':'네 마을';
 // a village that went barren in most runs has no people left to be hungry: rank it last for hunger
-function epRank(E){const ks=E.stage===1?['free','comm']:IDS,fin=k=>E.res[k].band[E.Y][1],hung=k=>mean(E.res[k].peak),gone=k=>mean(E.res[k].barren)>=.5;
-  return {f:[...ks].sort((a,b)=>fin(b)-fin(a)),h:[...ks].sort((a,b)=>(gone(a)-gone(b))||(hung(a)-hung(b))),fin,hung}}
+function epRank(E){const ks=E.stage===1?['free','comm']:IDS,fin=k=>E.res[k].band[E.Y][1],hung=k=>mean(E.res[k].peak),worst=k=>mean(E.res[k].peakG),gone=k=>mean(E.res[k].barren)>=.5;
+  return {f:[...ks].sort((a,b)=>fin(b)-fin(a)),h:[...ks].sort((a,b)=>(gone(a)-gone(b))||(hung(a)-hung(b))),g:[...ks].sort((a,b)=>(gone(a)-gone(b))||(worst(a)-worst(b))),fin,hung,worst}}
 function hypCard(){
   const h=GS.hyp;if(!h.forest)return '<div class="hcard"><h4>내 가설</h4><p>아직 가설을 세우지 않았습니다. 1번 단계에서 먼저 예측해 보세요.</p></div>';
   let res='';
   if(S.ep&&S.ep.stage===2){const r=epRank(S.ep);
     const line=(q,top,val,pick,unit)=>{const tie=top.length>1&&Math.abs(val(top[0])-val(top[1]))<.02,ok=top[0]===pick,near=!ok&&tie&&top[1]===pick;
       return `<p>${q}: 내 예측 <b>${esc(names[pick])}</b> → 결과 <b>${esc(names[top[0]])}</b> (${Math.round(val(top[0])*100)}%${unit}) <span class="${ok||near?'ok':'no'}">${ok?'맞음':near?'거의 맞음':'다름'}</span>${tie?` <span class="note">1위와 2위(${esc(names[top[1]])}) 차이가 2%p도 안 됨</span>`:''}</p>`};
-    res=line('숲이 가장 많이 남은 마을',r.f,r.fin,h.forest,', 100년째 평균')+line('가장 덜 굶은 마을',r.h,r.hung,h.hunger,', 최대 배고픈 사람 평균')+`<p class="note">${S.ep.n}판 반복 실험 결과로 비교했습니다${evOn({ev:S.ep.ev||{}}).length?` (사건: ${evOn({ev:S.ep.ev}).join(', ')})`:''}. 절반 넘는 판에서 황폐해진 마을은 '덜 굶은 마을'에서 뺐습니다. 사람이 떠나 굶을 사람도 없기 때문입니다.</p>`;
+    res=line('숲이 가장 많이 남은 마을',r.f,r.fin,h.forest,', 100년째 평균')+line('가장 덜 굶은 마을',r.h,r.hung,h.hunger,', 최대 배고픈 사람 평균')+`<p>가장 배고픈 집단으로 보면: 가장 덜 굶은 마을은 <b>${esc(names[r.g[0]])}</b> (${Math.round(r.worst(r.g[0])*100)}%). ${esc(names.private)}은 마을 전체 ${Math.round(r.hung('private')*100)}%, 땅 없는 사람만 ${Math.round(mean(S.ep.res.private.peakL)*100)}%입니다.</p><p class="note">${S.ep.n}판 반복 실험 결과로 비교했습니다${evOn({ev:S.ep.ev||{}}).length?` (사건: ${evOn({ev:S.ep.ev}).join(', ')})`:''}. 절반 넘는 판에서 황폐해진 마을은 '덜 굶은 마을'에서 뺐습니다. 사람이 떠나 굶을 사람도 없기 때문입니다.</p>`;
   } else res='<p class="note">4번 반복 실험(네 마을, 30판 이상)을 하면 여기에서 결과와 비교됩니다.</p>';
   return `<div class="hcard"><h4>내 가설</h4><p>숲이 가장 많이 남을 마을: <b>${esc(names[h.forest])}</b> · 가장 덜 굶을 마을: <b>${esc(names[h.hunger])}</b></p>${h.why?`<p>이유: ${esc(h.why)}</p>`:''}${res}</div>`;
 }

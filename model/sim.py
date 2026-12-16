@@ -13,6 +13,9 @@ CLIM = 0.15     # sd of yearly regrowth multiplier
 FIRE_P = 0.02   # chance of a natural fire per year
 FIRE_LOSS = 0.25
 FREE_SAVE = 0.0  # free village: share of surplus (food beyond need) each household keeps
+# private village: fence cost grows with landless people; hungry landless poach inside the fence
+FENCE_PER, FENCE_MAX = 0.002, 0.25
+POACH, POACH_MAX = 0.6, 0.10
 
 
 def run(greed=0.5, rate=0.25, events=None, seed=1, years=100, verbose=True, store=None):
@@ -49,7 +52,8 @@ def run(greed=0.5, rate=0.25, events=None, seed=1, years=100, verbose=True, stor
             v['S'] *= (1 - DECAY)
             base = min(pop, 50) if k == 'private' else pop
             want_save = min(SAVE * base, max(0, base * CAPY - v['S'])) if (use_store and k != 'free') else 0
-            want = (pop * (1 + 1.2 * greed) + want_save) / (1 - cost[k])
+            ck = min(FENCE_MAX, cost[k] + FENCE_PER * max(0, pop - 50)) if k == 'private' else cost[k]
+            want = (pop * (1 + 1.2 * greed) + want_save) / (1 - ck)
             cap = 0.35 * R
             if k == 'free':
                 H = min(want, cap)
@@ -71,7 +75,7 @@ def run(greed=0.5, rate=0.25, events=None, seed=1, years=100, verbose=True, stor
             H = min(H, R)
             nR = R + g - H + SEED
             v['R'] = max(0, min(K, nR))
-            food = H * (1 - cost[k])
+            food = H * (1 - ck)
             if k == 'private':
                 O = min(pop, 50)
                 L = pop - O
@@ -84,8 +88,12 @@ def run(greed=0.5, rate=0.25, events=None, seed=1, years=100, verbose=True, stor
                     else:  # bad year: owners draw for themselves only
                         take = min(v['S'], O - of)
                         v['S'] -= take; of += take
-                hungry = max(0, O - of) + max(0, L - rest)
-                eaten = of + rest
+                # the thinner the forest, the fewer trees there are to take unseen
+                short_l = max(0, L - rest)
+                poach = min(short_l * POACH * min(1, R / (0.6 * K)), POACH_MAX * v['R'])
+                v['R'] -= poach
+                hungry = max(0, O - of) + max(0, short_l - poach)
+                eaten = of + rest + poach
             else:
                 eaten = food
                 if k == 'free' and FREE_SAVE > 0:
