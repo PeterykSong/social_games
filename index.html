@@ -183,10 +183,13 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:13.5px}
   <div class="box">
     <h3>사건 <span class="note">체크한 사건이 언제 일어날지는 운에 맡깁니다</span></h3>
     <div class="row">
-      <label class="chk"><input type="checkbox" data-ev="drought">가뭄 <span class="note">해마다 2%, 6년간</span></label>
-      <label class="chk"><input type="checkbox" data-ev="fire">산불 <span class="note">해마다 3%, 숲 40%</span></label>
+      <label class="chk"><input type="checkbox" data-ev="drought">가뭄 <span class="note">6년간 숲이 덜 자람</span></label>
+      <label class="chk"><input type="checkbox" data-ev="fire">산불 <span class="note">숲 40% 탐</span></label>
       <label class="chk"><input type="checkbox" data-ev="migrate">이주민 <span class="note">해마다 1.5%, 인구 1.6배</span></label>
     </div>
+    <div class="sl" style="margin-top:8px"><label for="pDrought">가뭄 빈도</label><input type="range" id="pDrought" min="0.5" max="10" step="0.5" value="2"><output id="pDroughtO">2%</output></div>
+    <div class="sl"><label for="pFire">산불 빈도</label><input type="range" id="pFire" min="0.5" max="10" step="0.5" value="3"><output id="pFireO">3%</output></div>
+    <p class="hint">빈도는 해마다 일어날 확률입니다. 5%면 100년에 5번쯤 일어납니다. 가뭄이 이어지는 6년 동안에는 새 가뭄이 시작되지 않습니다.</p>
     <p class="hint" id="evlog">사건은 네 마을에 같은 해, 같은 크기로 일어납니다. 바꾸면 처음부터 다시 시작합니다.</p>
   </div>
 </div>
@@ -244,9 +247,10 @@ function step(w){
   const p=w.p,y=++w.year,rnd=w.rnd;
   // checked events happen at random years; a separate stream keeps the weather the same with or without them
   const er=w.erng,dr=er(),fr=er(),mr=er(),evs=[];
-  if(p.ev.drought&&w.drought===0&&dr<EV_P.drought)evs.push('drought');
-  if(p.ev.fire&&fr<EV_P.fire)evs.push('fire');
-  if(p.ev.migrate&&mr<EV_P.migrate)evs.push('migrate');
+  const P={...EV_P,...(p.evp||{})};
+  if(p.ev.drought&&w.drought===0&&dr<P.drought)evs.push('drought');
+  if(p.ev.fire&&fr<P.fire)evs.push('fire');
+  if(p.ev.migrate&&mr<P.migrate)evs.push('migrate');
   w.news=[];
   if(evs.length){w.sched[y]=evs;for(const e of evs)w.news.push({t:{drought:`${y}년째: 가뭄이 시작됐습니다 (6년간)`,fire:`${y}년째: 산불! 숲의 40%가 탔습니다`,migrate:`${y}년째: 이주민이 들어왔습니다 (인구 1.6배)`}[e],bad:1})}
   if(evs.includes('drought')) w.drought=6;
@@ -339,7 +343,7 @@ const S={stage:2,speed:1,playing:false,acc:0,metric:'f',ep:null,n:30};
 let W;
 const active=()=>S.stage===1?['free','comm']:IDS;
 const maxYear=()=>S.stage===1?50:100;
-function params(){const ev={};document.querySelectorAll('[data-ev]').forEach(c=>ev[c.dataset.ev]=c.checked);return {greed:+$('greed').value,rate:+$('rate').value,seed:Math.max(1,parseInt($('seed').value,10)||1),ev}}
+function params(){const ev={};document.querySelectorAll('[data-ev]').forEach(c=>ev[c.dataset.ev]=c.checked);return {greed:+$('greed').value,rate:+$('rate').value,seed:Math.max(1,parseInt($('seed').value,10)||1),ev,evp:{drought:+$('pDrought').value/100,fire:+$('pFire').value/100}}}
 
 $('cards').innerHTML=IDS.map(k=>`<div class="card" id="c-${k}" style="--c:var(--${k})">
  <div class="hd"><span class="dot"></span><input class="nm" id="n-${k}" maxlength="12" aria-label="마을 이름 바꾸기">
@@ -405,11 +409,12 @@ document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{S.speed=+b.data
 const setStage=n=>{S.stage=n;$('st1').setAttribute('aria-pressed',n===1);$('st2').setAttribute('aria-pressed',n===2);reset(false);if(G)G.snap()};
 $('st1').onclick=()=>setStage(1);$('st2').onclick=()=>setStage(2);
 for(const id of ['greed','rate']){$(id).addEventListener('input',()=>{$(id+'O').textContent=(+$(id).value).toFixed(2);reset(false)})}
+for(const id of ['pDrought','pFire']){$(id).addEventListener('input',()=>{$(id+'O').textContent=(+$(id).value)+'%';reset(false)})}
 $('seed').addEventListener('change',()=>reset(false));
 $('newseed').onclick=()=>{$('seed').value=1+Math.floor(Math.random()*9999);reset(true)};
 const EVN={drought:'가뭄',fire:'산불',migrate:'이주민'};
 document.querySelectorAll('[data-ev]').forEach(c=>c.addEventListener('change',()=>reset(false)));
-const evOn=p=>Object.keys(EVN).filter(e=>p.ev[e]).map(e=>EVN[e]);
+const evOn=p=>Object.keys(EVN).filter(e=>p.ev[e]).map(e=>EVN[e]+(p.evp&&p.evp[e]!=null?` ${+(p.evp[e]*100).toFixed(1)}%`:''));
 const evList=w=>Object.entries(w.sched).map(([y,es])=>es.map(x=>`${y}년째 ${EVN[x]}`).join(', ')).join(' · ');
 function evlog(){const on=evOn(W.p);$('evlog').textContent=!on.length?'체크한 사건이 없습니다. 날씨의 해마다 차이만 있습니다.':(Object.keys(W.sched).length?'일어난 사건: '+evList(W)+'.':`켜 둔 사건: ${on.join(', ')}. 언제 일어날지는 아무도 모릅니다.`)}
 
