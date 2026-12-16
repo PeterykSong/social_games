@@ -16,6 +16,7 @@ FREE_SAVE = 0.0  # free village: share of surplus (food beyond need) each househ
 # private village: fence cost grows with landless people; hungry landless poach inside the fence
 FENCE_PER, FENCE_MAX = 0.002, 0.25
 POACH, POACH_MAX = 0.6, 0.10
+EMERG_MAX = 0.05  # owners who would starve cut beyond regrowth, up to this share of the forest a year
 
 
 def run(greed=0.5, rate=0.25, events=None, seed=1, years=100, verbose=True, store=None):
@@ -88,6 +89,9 @@ def run(greed=0.5, rate=0.25, events=None, seed=1, years=100, verbose=True, stor
                     else:  # bad year: owners draw for themselves only
                         take = min(v['S'], O - of)
                         v['S'] -= take; of += take
+                if of < O:  # emergency felling: hungry owners eat into the forest itself
+                    ex = min((O - of) / (1 - ck), EMERG_MAX * v['R'])
+                    v['R'] -= ex; of += ex * (1 - ck)
                 # the thinner the forest, the fewer trees there are to take unseen
                 short_l = max(0, L - rest)
                 poach = min(short_l * POACH * min(1, R / (0.6 * K)), POACH_MAX * v['R'])
