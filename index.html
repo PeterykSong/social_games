@@ -137,7 +137,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:13.5px}
 </header>
 
 <section class="guide" id="guide" aria-label="실험 순서 안내">
-  <div class="ghd"><h2>실험 순서</h2><ol id="gsteps"></ol><button class="btn" id="gfold" aria-expanded="true">접기</button></div>
+  <div class="ghd"><h2>실험 순서</h2><ol id="gsteps"></ol><button class="btn" id="greset">처음부터</button><button class="btn" id="gfold" aria-expanded="true">접기</button></div>
   <div id="gbody" aria-live="polite"></div>
 </section>
 
@@ -652,18 +652,20 @@ function build3D(){
 /* ================= 6b. 가설 카드와 단계별 안내 ================= */
 var guideReady=false;
 const GS={step:0,hyp:{forest:'',hunger:'',why:''},note:'',done:[],fold:false};
-try{Object.assign(GS,JSON.parse(localStorage.getItem('commons-guide')||'{}'))}catch(e){}
-const gsave=()=>{try{localStorage.setItem('commons-guide',JSON.stringify(GS))}catch(e){}};
-const STEPS=['가설 세우기','1단계 · 두 마을','2단계 · 네 마을','사건 넣기','반복 실험','정리'];
+// v2 keys: the steps were renumbered when the two-village and four-village steps merged
+const GKEY='commons-guide-v2';
+try{Object.assign(GS,JSON.parse(localStorage.getItem(GKEY)||'{}'))}catch(e){}
+const gsave=()=>{try{localStorage.setItem(GKEY,JSON.stringify(GS))}catch(e){}};
+const STEPS=['가설 세우기','마을 비교하기','사건 넣기','반복 실험','정리'],LAST=STEPS.length-1;
 const anyEv=()=>Object.values(W.p.ev||{}).some(Boolean);
 function gDone(i){
   if(i===0)return !!(GS.hyp.forest&&GS.hyp.hunger);
-  if(i===1)return S.stage===1&&W.year>=50;
-  if(i===2)return S.stage===2&&W.year>=100&&!anyEv();
-  if(i===3)return S.stage===2&&W.year>=100&&anyEv();
-  if(i===4)return !!(S.ep&&S.ep.stage===2&&S.ep.n>=30);
-  if(i===5)return GS.note.trim().length>0;
+  if(i===1)return W.year>=maxYear()&&!anyEv();
+  if(i===2)return W.year>=maxYear()&&anyEv();
+  if(i===3)return !!(S.ep&&S.ep.stage===2&&S.ep.n>=30);
+  if(i===4)return GS.note.trim().length>0;
 }
+const stageName=()=>S.stage===1?'두 마을':'네 마을';
 // a village that went barren in most runs has no people left to be hungry: rank it last for hunger
 function epRank(E){const ks=E.stage===1?['free','comm']:IDS,fin=k=>E.res[k].band[E.Y][1],hung=k=>mean(E.res[k].peak),gone=k=>mean(E.res[k].barren)>=.5;
   return {f:[...ks].sort((a,b)=>fin(b)-fin(a)),h:[...ks].sort((a,b)=>(gone(a)-gone(b))||(hung(a)-hung(b))),fin,hung}}
@@ -674,74 +676,75 @@ function hypCard(){
     const line=(q,top,val,pick,unit)=>{const tie=top.length>1&&Math.abs(val(top[0])-val(top[1]))<.02,ok=top[0]===pick,near=!ok&&tie&&top[1]===pick;
       return `<p>${q}: 내 예측 <b>${esc(names[pick])}</b> → 결과 <b>${esc(names[top[0]])}</b> (${Math.round(val(top[0])*100)}%${unit}) <span class="${ok||near?'ok':'no'}">${ok?'맞음':near?'거의 맞음':'다름'}</span>${tie?` <span class="note">1위와 2위(${esc(names[top[1]])}) 차이가 2%p도 안 됨</span>`:''}</p>`};
     res=line('숲이 가장 많이 남은 마을',r.f,r.fin,h.forest,', 100년째 평균')+line('가장 덜 굶은 마을',r.h,r.hung,h.hunger,', 최대 배고픈 사람 평균')+`<p class="note">${S.ep.n}판 반복 실험 결과로 비교했습니다${evOn({ev:S.ep.ev||{}}).length?` (사건: ${evOn({ev:S.ep.ev}).join(', ')})`:''}. 절반 넘는 판에서 황폐해진 마을은 '덜 굶은 마을'에서 뺐습니다. 사람이 떠나 굶을 사람도 없기 때문입니다.</p>`;
-  } else res='<p class="note">4번 반복 실험(2단계, 30판 이상)을 하면 여기에서 결과와 비교됩니다.</p>';
+  } else res='<p class="note">4번 반복 실험(네 마을, 30판 이상)을 하면 여기에서 결과와 비교됩니다.</p>';
   return `<div class="hcard"><h4>내 가설</h4><p>숲이 가장 많이 남을 마을: <b>${esc(names[h.forest])}</b> · 가장 덜 굶을 마을: <b>${esc(names[h.hunger])}</b></p>${h.why?`<p>이유: ${esc(h.why)}</p>`:''}${res}</div>`;
 }
 const pick=q=>`<div class="pick" role="group">${IDS.map(k=>`<button data-q="${q}" data-k="${k}" style="--c:var(--${k})" aria-pressed="${GS.hyp[q]===k}">${esc(names[k])}</button>`).join('')}</div>`;
 function gStatus(i){
-  if(i===1)return S.stage!==1?'지금은 2단계 화면입니다. 위 버튼으로 1단계를 준비하세요.':`진행: <b>${W.year} / 50년</b>`;
-  if(i===2)return S.stage!==2?'지금은 1단계 화면입니다. 위 버튼으로 2단계를 준비하세요.':anyEv()?'사건 체크를 모두 끄고 해 보세요. 사건 없이 규칙만의 차이를 먼저 봅니다.':`진행: <b>${W.year} / 100년</b>`;
-  if(i===3){const on=evOn(W.p);return S.stage!==2?'2단계 화면에서 해 보세요.':!on.length?'아래 <b>사건</b> 칸에서 하나 이상 체크하세요.':`켜 둔 사건: <b>${on.join(', ')}</b> · 진행: <b>${W.year} / 100년</b>`}
-  if(i===4)return S.ep?`마지막 반복 실험: <b>${S.ep.n}판</b>, ${S.ep.stage}단계`:'아직 반복 실험을 하지 않았습니다.';
+  if(i===1)return anyEv()?'사건 체크를 모두 끄고 해 보세요. 사건 없이 규칙만의 차이를 먼저 봅니다.':`지금: <b>${stageName()}</b> · 진행: <b>${W.year} / ${maxYear()}년</b>`;
+  if(i===2){const on=evOn(W.p);return !on.length?'아래 <b>사건</b> 칸에서 하나 이상 체크하세요.':`지금: <b>${stageName()}</b> · 켜 둔 사건: <b>${on.join(', ')}</b> · 진행: <b>${W.year} / ${maxYear()}년</b>`}
+  if(i===3)return S.ep?`마지막 반복 실험: <b>${S.ep.n}판</b>, ${S.ep.stage===1?'두 마을':'네 마을'}`:'아직 반복 실험을 하지 않았습니다.';
   return '';
 }
 function renderGuide(){
   $('gsteps').innerHTML=STEPS.map((t,i)=>`<li><button data-g="${i}" class="${GS.done.includes(i)?'done':''}" ${GS.step===i?'aria-current="step"':''}><span class="n">${i+1}</span>${t}</button></li>`).join('');
   $('guide').classList.toggle('fold',GS.fold);$('gfold').textContent=GS.fold?'펼치기':'접기';$('gfold').setAttribute('aria-expanded',!GS.fold);
-  const i=GS.step,nxt=i<5?`<div class="row"><button class="btn main" data-gnext ${GS.done.includes(i)?'':'disabled'}>다음 단계</button>${GS.done.includes(i)?'':'<span class="note">이 단계를 마치면 눌러집니다</span>'}</div>`:'';
+  const i=Math.min(GS.step,LAST),nxt=i<LAST?`<div class="row"><button class="btn main" data-gnext ${GS.done.includes(i)?'':'disabled'}>다음 단계</button>${GS.done.includes(i)?'':'<span class="note">이 단계를 마치면 눌러집니다</span>'}</div>`:'';
   let h='';
   if(i===0)h=`<p class="gtask">실험 전에 예측해 봅시다. 정답을 맞히는 게 목표가 아닙니다. 나중에 결과와 비교하며 왜 달랐는지 생각하는 게 목표입니다.</p>
     <p class="gq"><b>질문 1.</b> 100년 뒤 숲이 가장 많이 남을 마을은?</p>${pick('forest')}
     <p class="gq"><b>질문 2.</b> 100년 동안 사람들이 가장 덜 굶을 마을은?</p>${pick('hunger')}
     <label class="gq" for="gwhy"><b>이유</b> (한 줄)</label><input class="gin" id="gwhy" maxlength="120" placeholder="예: 서로 지켜보면 아무도 몰래 더 베지 못할 것 같아서" value="${esc(GS.hyp.why)}">
     <p class="note">각 마을 카드의 논문 버튼을 누르면 마을 규칙을 읽을 수 있습니다.</p>`;
-  if(i===1)h=`<p class="gtask">먼저 규칙이 없는 <b>${esc(names.free)}</b>과 스스로 규칙을 정하는 <b>${esc(names.comm)}</b>만 50년 지켜봅니다.</p>
-    <div class="row"><button class="btn" data-gdo="s1">1단계 준비하기</button><button class="btn main" data-gdo="play">재생</button></div>
+  if(i===1)h=`<p class="gtask">사건 없이 마을끼리 비교합니다. 아래 <b>진행</b> 칸에서 두 마을(${esc(names.free)}·${esc(names.comm)}, 50년)이나 네 마을(100년)을 골라 끝까지 돌려 보세요. 둘 다 해 봐도 좋습니다.</p>
+    <div class="row"><button class="btn" data-gdo="s1">두 마을로</button><button class="btn" data-gdo="s2">네 마을로</button><button class="btn main" data-gdo="play">재생</button></div>
     <p class="gst" id="gstat">${gStatus(1)}</p>
-    <p class="gq"><b>관찰.</b> 두 마을의 숲 그래프는 몇 년째쯤 갈라지나요? 주민들이 나무를 베러 가는 길은 어떻게 달라지나요?</p>`;
-  if(i===2)h=`<p class="gtask">네 마을을 모두 열고 100년을 지켜봅니다. 사건은 아직 넣지 않습니다.</p>
-    <div class="row"><button class="btn" data-gdo="s2">2단계 준비하기</button><button class="btn main" data-gdo="play">재생</button></div>
-    <p class="gst" id="gstat">${gStatus(2)}</p>
-    <p class="gq"><b>관찰.</b> ${esc(names.private)}에서 땅이 없는 사람은 어떻게 되나요? ${esc(names.gov)}은 조사가 늦을 때 무슨 일이 생기나요?</p>`;
-  if(i===3)h=`<p class="gtask">이제 세상에 위험을 더합니다. 아래 <b>사건</b> 칸에서 가뭄, 산불, 이주민 중 하나 이상 체크하고 100년을 돌립니다. 언제 일어날지는 운입니다.</p>
+    <p class="gq"><b>관찰.</b> 숲 그래프는 몇 년째쯤 갈라지나요? 주민들이 나무를 베러 가는 길은 어떻게 달라지나요?</p>
+    <p class="gq"><b>네 마을이면.</b> ${esc(names.private)}에서 땅이 없는 사람은 어떻게 되나요? ${esc(names.gov)}은 조사가 늦을 때 무슨 일이 생기나요?</p>`;
+  if(i===2)h=`<p class="gtask">이제 세상에 위험을 더합니다. 아래 <b>사건</b> 칸에서 가뭄, 산불, 이주민 중 하나 이상 체크하고 100년을 돌립니다. 언제 일어날지는 운입니다.</p>
     <div class="row"><button class="btn" data-gdo="ev">사건 칸으로 이동</button><button class="btn main" data-gdo="play">재생</button></div>
-    <p class="gst" id="gstat">${gStatus(3)}</p>
+    <p class="gst" id="gstat">${gStatus(2)}</p>
     <p class="gq"><b>관찰.</b> 사건이 일어난 뒤 가장 잘 버틴 마을은? 창고 덕분일까요, 숲을 쓰는 규칙 덕분일까요?</p>`;
-  if(i===4)h=`<p class="gtask">한 판은 운일 수 있습니다. 같은 설정으로 100판을 돌려 경향을 확인하고, 내 가설과 비교합니다.</p>
+  if(i===3)h=`<p class="gtask">한 판은 운일 수 있습니다. 네 마을, 지금 설정으로 100판을 돌려 경향을 확인하고 내 가설과 비교합니다.</p>
     <div class="row"><button class="btn main" data-gdo="ep">100판 반복 실험 하기</button></div>
-    <p class="gst" id="gstat">${gStatus(4)}</p>${hypCard()}`;
-  if(i===5)h=`${hypCard()}
+    <p class="gst" id="gstat">${gStatus(3)}</p>${hypCard()}`;
+  if(i===4)h=`${hypCard()}
     <label class="gq" for="gnote"><b>정리.</b> 내 가설과 결과가 같았나요, 달랐나요? 그 까닭은 무엇일까요? 우리 주변의 공유자원(바다, 공원, 공기)에는 어떤 규칙이 어울릴까요?</label>
     <textarea class="gin" id="gnote" rows="4" maxlength="800" placeholder="세 문장 이상 써 보세요">${esc(GS.note)}</textarea>
-    <div class="row"><button class="btn main" data-gdo="copy">가설·결과·정리 복사</button><button class="btn" data-gdo="clear">새로 시작</button><span class="note" id="gcopied"></span></div>
-    <p class="note">쓴 내용은 이 기기 브라우저에만 저장됩니다. 제출할 때는 복사해서 붙여 넣으세요.</p>`;
+    <div class="row"><button class="btn main" data-gdo="copy">가설·결과·정리 복사</button><span class="note" id="gcopied"></span></div>
+    <p class="note">쓴 내용은 이 기기 브라우저에만 저장됩니다. 제출할 때는 복사해서 붙여 넣으세요. 다음 사람에게 넘길 때는 위의 <b>처음부터</b>를 누르세요.</p>`;
   $('gbody').innerHTML=h+nxt;
 }
 function guideCheck(){
-  let ch=false;for(let i=0;i<6;i++)if(!GS.done.includes(i)&&gDone(i)){GS.done.push(i);ch=true}
+  let ch=false;for(let i=0;i<=LAST;i++)if(!GS.done.includes(i)&&gDone(i)){GS.done.push(i);ch=true}
   if(ch){gsave();renderGuide()}else{const s=$('gstat');if(s)s.innerHTML=gStatus(GS.step)}
 }
 $('gfold').onclick=()=>{GS.fold=!GS.fold;gsave();renderGuide()};
+// start over at any time: clears the hypothesis, notes and progress, and the current run; keeps sliders and village names
+$('greset').onclick=()=>{
+  if(!confirm('가설, 정리 글, 진행 상황과 지금 판을 모두 지우고 처음부터 할까요?'))return;
+  GS.step=0;GS.hyp={forest:'',hunger:'',why:''};GS.note='';GS.done=[];gsave();
+  document.querySelectorAll('[data-ev]').forEach(c=>c.checked=false);
+  reset(false);renderGuide();$('guide').scrollIntoView({block:'nearest'});
+};
 $('guide').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.g!=null){GS.step=+b.dataset.g;gsave();renderGuide();return}
-  if(b.hasAttribute('data-gnext')){GS.step=Math.min(5,GS.step+1);gsave();renderGuide();$('guide').scrollIntoView({block:'nearest'});return}
+  if(b.hasAttribute('data-gnext')){GS.step=Math.min(LAST,GS.step+1);gsave();renderGuide();$('guide').scrollIntoView({block:'nearest'});return}
   if(b.dataset.q){GS.hyp[b.dataset.q]=b.dataset.k;gsave();renderGuide();guideCheck();return}
   const d=b.dataset.gdo;
-  if(d==='s1')setStage(1);
-  if(d==='s2'){document.querySelectorAll('[data-ev]').forEach(c=>c.checked=false);setStage(2)}
+  if(d==='s1'||d==='s2'){document.querySelectorAll('[data-ev]').forEach(c=>c.checked=false);setStage(d==='s1'?1:2)}
   if(d==='play'){if(!S.playing)togglePlay();$('stage').scrollIntoView({behavior:'smooth',block:'start'})}
-  if(d==='ev'){if(S.stage!==2)setStage(2);const el=document.querySelector('[data-ev]').closest('.box');el.scrollIntoView({behavior:'smooth',block:'center'});document.querySelector('[data-ev]').focus()}
+  if(d==='ev'){const el=document.querySelector('[data-ev]').closest('.box');el.scrollIntoView({behavior:'smooth',block:'center'});document.querySelector('[data-ev]').focus()}
   if(d==='ep'){if(S.stage!==2)setStage(2);document.querySelector('[data-n="100"]').click();$('runep').click();$('runep').closest('section').scrollIntoView({behavior:'smooth',block:'start'})}
   if(d==='copy'){const hy=GS.hyp,lines=[`[공유지의 비극 실험 정리]`,`가설: 숲이 가장 많이 남을 마을 ${hy.forest?names[hy.forest]:'-'}, 가장 덜 굶을 마을 ${hy.hunger?names[hy.hunger]:'-'}${hy.why?` (이유: ${hy.why})`:''}`];
     if(S.ep&&S.ep.stage===2){const r=epRank(S.ep);lines.push(`결과(${S.ep.n}판): 숲이 가장 많이 남은 마을 ${names[r.f[0]]} ${Math.round(r.fin(r.f[0])*100)}%, 가장 덜 굶은 마을 ${names[r.h[0]]} (최대 배고픈 사람 평균 ${Math.round(r.hung(r.h[0])*100)}%)`)}
     lines.push(`정리: ${GS.note.trim()||'-'}`);
     navigator.clipboard.writeText(lines.join('\n')).then(()=>$('gcopied').textContent='복사됨',()=>$('gcopied').textContent='복사 실패')}
-  if(d==='clear'){if(confirm('가설과 정리를 지우고 처음부터 할까요?')){GS.step=0;GS.hyp={forest:'',hunger:'',why:''};GS.note='';GS.done=[];gsave();renderGuide()}}
 });
 $('guide').addEventListener('input',e=>{
   if(e.target.id==='gwhy'){GS.hyp.why=e.target.value;gsave()}
-  if(e.target.id==='gnote'){GS.note=e.target.value;gsave();if(!GS.done.includes(5)&&GS.note.trim()){GS.done.push(5);gsave();const b=document.querySelector('#gsteps [data-g="5"]');if(b)b.classList.add('done')}}
+  if(e.target.id==='gnote'){GS.note=e.target.value;gsave();if(!GS.done.includes(LAST)&&GS.note.trim()){GS.done.push(LAST);gsave();const b=document.querySelector(`#gsteps [data-g="${LAST}"]`);if(b)b.classList.add('done')}}
 });
 
 /* ================= 7. 시작 ================= */
