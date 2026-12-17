@@ -23,6 +23,16 @@ const OVEN_DEP := 500000
 const OVEN_MAX := 6
 const WORKER_CAP := 4500
 const WAGE0 := 3000000
+## 연장근로(오버타임): 가게를 더 오래 열면 오븐은 한 대가 한 번 더 돌 수 있어 두 배(18,000개)까지 되지만,
+## 직원은 한 명이 최대 20%(5,400개)까지만 더 만든다. 그래서 결국 사람 손에서 막힌다. 수당은 근로기준법 제56조에 따라
+## 통상임금의 50% 이상을 더해 준다 (1.5배). 20%는 주 40시간 기준 8시간으로 주 52시간 한도(연장 12시간) 안이다.
+## 만들 개수가 직원 정규 능력(직원 수 × 4,500)을 넘을 때만, 넘은 만큼 직원 모두에게 수당이 나간다.
+const OT_PREMIUM := 1.5
+const OT_STEP := 5
+## 에너지비(가스·전기): 오븐을 한 번(한 대가 한 분기 정규 시간) 켜면 60만 원. 만들 개수에 맞춰 켜고 끈다:
+## 켜는 횟수 = 올림(만들 개수 ÷ 9,000). 오븐 수 안은 정규 가동, 넘는 만큼은 연장 가동(유지관리비 10% 더해 66만 원).
+const ENERGY_RUN := 600000
+const ENERGY_OT := 1.1
 const RENT := 1500000
 const BRANCH_PRICE := 15000000
 const BRANCH_DEP := 375000
@@ -41,10 +51,17 @@ const START_CASH := 20000000
 const MILLION := 1000000
 
 # ---- 사건 (번호는 사건 켜기/끄기 비트 순서) ----
-const EVENTS := ["flour", "order", "cartel", "eco", "wage", "franchise", "rate", "boom", "slump"]
+const EVENTS := ["flour", "order", "cartel", "eco", "wage", "franchise", "rate", "boom", "slump", "tour", "factory", "housing"]
 const CHOICE := ["order", "cartel", "eco", "wage"]
-const INFO := ["flour", "franchise", "rate", "boom", "slump"]
-const ALL_EVENTS := 511
+const INFO := ["flour", "franchise", "rate", "boom", "slump", "tour", "factory", "housing"]
+const ALL_EVENTS := 511          # 웹판에도 있는 사건 9개
+## 인구 사건 (2판): 관광지 개발은 잠깐, 공장 이전·주택단지 개발은 끝까지 섬 손님을 늘린다
+const POP_EVENTS := ["tour", "factory", "housing"]
+const POP_MASK := 3584           # 인구 사건 3개의 비트
+const TOUR_POP := 1.3            # 관광지 개발: 이번 분기와 다음 분기 섬 손님 ×1.3
+const TOUR_Q := 2
+const FACTORY_POP := 1.5         # 공장 이전: 공장 가족이 이사 와서 끝까지 ×1.5
+const HOUSING_POP := 1.5         # 주택단지 개발: 새 아파트 입주로 끝까지 ×1.5
 const FLOUR := 1.4
 const ORDER_N := 1500
 const ORDER_P := 1600
@@ -124,6 +141,10 @@ static var MENU_LIMIT := 99
 static var PRICE_MAX := 8000
 
 
+static var OT_MAX := 20         # 연장근로 최대 % (웹판 0)
+static var ENERGY := ENERGY_RUN  # 오븐 한 번 켜는 에너지비 (웹판 0)
+
+
 static func use_web_rules() -> void:
 	BRAND_EFF = 0.08
 	MAT_KNOTS = MAT_KNOTS_WEB
@@ -132,6 +153,8 @@ static func use_web_rules() -> void:
 	BRANCH_ROOM = false
 	MENU_LIMIT = MENU_MAX
 	PRICE_MAX = 4000
+	OT_MAX = 0
+	ENERGY = 0
 
 
 static func use_v2_rules() -> void:
@@ -142,6 +165,8 @@ static func use_v2_rules() -> void:
 	BRANCH_ROOM = true
 	MENU_LIMIT = 99
 	PRICE_MAX = 8000
+	OT_MAX = 20
+	ENERGY = ENERGY_RUN
 const MAT_MIN := 400
 const MAT_MAX := 1200
 const MAT_STEP := 50
@@ -265,6 +290,8 @@ static func conditions(gid: int, length: int, mask: int, q: int) -> Dictionary:
 	var boom: bool = within.call("boom", 2)
 	var slump: bool = within.call("slump", 3)
 	var flour_on: bool = within.call("flour", 2)
+	var tour: bool = within.call("tour", TOUR_Q)
+	var pop: float = (TOUR_POP if tour else 1.0) * (FACTORY_POP if happened.has("factory") else 1.0) * (HOUSING_POP if happened.has("housing") else 1.0)
 	var econ: float = (BOOM if boom else 1.0) * (SLUMP if slump else 1.0)
 	if CYCLE:
 		econ = (BOOM_BIG if boom else 1.0) * (SLUMP_BIG if slump else 1.0)
@@ -276,6 +303,7 @@ static func conditions(gid: int, length: int, mask: int, q: int) -> Dictionary:
 		"franchise": happened.has("franchise"),
 		"events": S.get(q, []),
 		"boom": boom, "slump": slump, "flour_on": flour_on,
+		"pop": pop, "tour": tour, "factory": happened.has("factory"), "housing": happened.has("housing"),
 	}
 
 
@@ -293,7 +321,7 @@ static func new_bakery(name: String) -> Dictionary:
 ## promo: 홍보비(원), mat: 빵 한 개 재료비(원), rd: 연구개발비(원)
 ## loan: 백만 원 (+빌림, -갚음), div: 백만 원, choice: 0 사건 없음, 1 예, 2 아니오
 static func default_decision() -> Dictionary:
-	return {"price": 2000, "make": 8000, "promo": 0, "mat": 600, "rd": 0, "workers": 2, "buy": 0, "loan": 0,
+	return {"price": 2000, "make": 8000, "promo": 0, "mat": 600, "rd": 0, "workers": 2, "ot": 0, "buy": 0, "loan": 0,
 		"branch": 0, "div": 0, "choice": 0}
 
 
@@ -330,6 +358,22 @@ static func year_end(q: int) -> bool:
 	return q > 1 and q % 4 == 1
 
 
+## 오븐을 켜는 횟수 [정규, 연장]. 한 번 = 오븐 한 대가 한 분기 정규 시간 동안 (9,000개)
+static func oven_runs(make: int, ovens: int) -> Array:
+	var total := ceili(float(make) / OVEN_CAP)
+	return [mini(total, ovens), maxi(0, total - ovens)]
+
+
+static func energy_cost(make: int, ovens: int) -> int:
+	var r := oven_runs(make, ovens)
+	return r[0] * ENERGY + r[1] * rint(ENERGY * ENERGY_OT)
+
+
+## 연장근로 수당: 직원 수 × 임금 × 연장근로 비율 × 1.5
+static func ot_pay(workers: int, wage: int, used: float) -> int:
+	return rint(workers * wage * used * OT_PREMIUM)
+
+
 ## 결정을 규칙에 맞게 고치고 이번 분기 값(가격, 만들 수 있는 양, 인기)을 정한다
 static func prepare(st: Dictionary, d0: Dictionary, cond: Dictionary, _gid: int, q: int, _team: int) -> Dictionary:
 	var d := d0.duplicate()
@@ -351,9 +395,17 @@ static func prepare(st: Dictionary, d0: Dictionary, cond: Dictionary, _gid: int,
 		d.price = maxi(d.price, CARTEL_MIN)
 	var ovens: int = st.ovens + d.buy + d.branch
 	var prod := STRIKE if (st.strike > 0 or ("wage" in cond.events and d.choice == 2)) else 1.0
-	var cap := mini(ovens * OVEN_CAP, floori(d.workers * WORKER_CAP * prod))
+	d.ot = clampi(int(d.get("ot", 0)) / OT_STEP * OT_STEP, 0, OT_MAX)
+	var oven_cap := ovens * OVEN_CAP                       # 오븐 정규 능력
+	var labor := floori(d.workers * WORKER_CAP * prod)     # 직원 정규 능력
+	# 연장근로를 하면 오븐은 두 배까지, 직원은 최대 20% 더. 결국 둘 중 작은 쪽
+	var cap := mini(oven_cap * (2 if d.ot > 0 else 1), floori(labor * (1.0 + d.ot / 100.0)))
 	d.make = maxi(0, mini(cap, d.make / 100 * 100))
 	d.cap = cap
+	d.base_cap = mini(oven_cap, labor)                     # 연장근로 없이 만들 수 있는 양
+	d.labor_cap = labor
+	# 직원 정규 능력을 넘게 만드는 만큼만 연장근로 수당 (직원 모두가 똑같이 더 오래)
+	d.ot_used = clampf(float(d.make - labor) / labor, 0.0, d.ot / 100.0) if labor > 0 else 0.0
 	var b: float = BRAND_KEEP * st.b + promo_level(d.promo)
 	var eco: bool = st.eco or ("eco" in cond.events and d.choice == 1)
 	var pop: float = (mat_pop(d.mat) * (1 + BRAND_EFF * b) * menu_pop(st.menus) * (ECO_POP if eco else 1.0)
@@ -381,7 +433,7 @@ static func market(shops: Array, cond: Dictionary, gid: int, q: int, n0: float) 
 		psum += s[0]
 	var pbar := float(psum) / shops.size()
 	var noise := 1 + NOISE_V * (2 * rand(gid, q, 1) - 1)
-	var k: float = cond.season * cond.econ * noise
+	var k: float = cond.season * cond.econ * noise * cond.get("pop", 1.0)
 	var popsum := 0.0
 	for s in shops:
 		popsum += s[1]
@@ -432,7 +484,8 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 	var refused: bool = "wage" in cond.events and d.choice == 2
 	if "wage" in cond.events and d.choice == 1:
 		st.wage = rint(st.wage * WAGE_UP)
-	var wages: int = d.workers * st.wage
+	var otp := ot_pay(d.workers, st.wage, d.get("ot_used", 0.0))
+	var wages: int = d.workers * st.wage + otp
 	var capex: int = d.buy * OVEN_PRICE + d.branch * BRANCH_PRICE
 	st.ovens += d.buy + d.branch        # 새 가게에는 오븐 한 대가 딸려 있다
 	st.branch += d.branch
@@ -441,6 +494,7 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 	var dep: int = mini(st.book, (st.ovens - br) * OVEN_DEP + br * BRANCH_DEP)
 	st.book -= dep
 	var rent: int = RENT + BRANCH_RENT * br
+	var energy: int = energy_cost(d.make, st.ovens)
 	var promo: int = d.promo
 	var dev: int = d.rd
 	var borrow: int = d.loan * MILLION if d.loan > 0 else 0
@@ -470,7 +524,7 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 	var revenue: int = sales_cash + order_rev
 	var collected: int = st.ar
 	st.ar = order_rev
-	var sga: int = wages + severance + rent + promo + dep + dev
+	var sga: int = wages + severance + rent + energy + promo + dep + dev
 	var op: int = revenue - cogs - waste - sga
 	var fine: int = CARTEL_FINE if cartel_fine else 0
 	var penalty: int = d.order_short * ORDER_FINE
@@ -480,7 +534,7 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 	# 현금
 	var cash0: int = st.cash
 	var op_in: int = sales_cash + collected
-	var op_out: int = material + wages + severance + rent + promo + dev + interest + tax + fine + penalty
+	var op_out: int = material + wages + severance + rent + energy + promo + dev + interest + tax + fine + penalty
 	st.cash = cash0 + op_in - op_out - capex + borrow - repay - div
 	var emg := 0
 	if st.cash < 0:
@@ -520,7 +574,7 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 	var rec := {
 		"q": q, "price": d.price, "make": d.make, "cap": d.cap, "sold": sold, "order": d.order,
 		"income": {"revenue": revenue, "sales": sales_cash, "order": order_rev, "cogs": cogs, "waste": waste,
-			"gross": revenue - cogs - waste, "wages": wages + severance, "rent": rent, "promo": promo,
+			"gross": revenue - cogs - waste, "wages": wages + severance, "rent": rent, "energy": energy, "promo": promo,
 			"dep": dep, "dev": dev, "op": op, "interest": interest, "fine": fine + penalty,
 			"pretax": pretax, "tax": tax, "net": net},
 		"balance": {"cash": st.cash, "ar": st.ar, "inv": inv_val, "equip": st.book, "assets": assets,
@@ -529,7 +583,8 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 			"fin": borrow + emg - repay - div, "borrow": borrow, "emg": emg, "repay": repay, "div": div,
 			"end": st.cash},
 		# 화면에 보여 줄 때 쓰는 값 (계산에는 쓰지 않음)
-		"x": {"promo": d.promo, "mat": d.mat, "rd": d.rd, "rd_saved": st.rd, "workers": d.workers, "buy": d.buy, "loan": d.loan,
+		"x": {"promo": d.promo, "mat": d.mat, "rd": d.rd, "rd_saved": st.rd, "workers": d.workers, "ot": d.get("ot", 0),
+			"ot_used": d.get("ot_used", 0.0), "ot_pay": otp, "runs": oven_runs(d.make, st.ovens), "buy": d.buy, "loan": d.loan,
 			"branch": d.branch, "branches": st.branch, "div": d.div, "choice": d.choice, "m": m, "fired": fired, "severance": severance,
 			"inv0": inv0, "inv_used": inv_used, "kept": keep, "wasted": left_new - keep + (inv0 - inv_used),
 			"menu_result": menu_result, "emg": emg, "fined": cartel_fine, "order_short": d.order_short},
@@ -659,5 +714,6 @@ static func play_quarter(g: Dictionary, decisions: Array) -> Array:
 			goal.append(i)
 	g.log.append({"q": q, "cond": cond, "total": total, "avg": avg, "sold": sold,
 		"franchise": sold[sold.size() - 1] if cond.franchise else 0, "formed": formed, "members": members,
-		"caught": caught, "fined": active if caught else [], "crisis": crisis_now, "bankrupt": broke, "goal": goal})
+		"caught": caught, "fined": active if caught else [], "crisis": crisis_now, "bankrupt": broke, "goal": goal,
+		"want": mk[2]})
 	return out

@@ -103,6 +103,7 @@ func default_draft(i: int, has_choice: bool) -> Dictionary:
 		d.make = r.make
 		d.promo = r.x.promo
 		d.mat = r.x.mat
+		d.ot = r.x.get("ot", 0)
 		d.rd = r.x.rd if st.menus < Model.MENU_LIMIT else 0
 	d.choice = -1 if has_choice else 0      # -1: 아직 고르지 않음
 	return d
@@ -184,7 +185,7 @@ static func rec_val(rec: Dictionary, key: String) -> int:
 	var sect := key.substr(0, 1)
 	var k := key.substr(2)
 	if sect == "i":
-		return rec.income[k]
+		return rec.income.get(k, 0)      # 예전 저장에는 에너지비 줄이 없다
 	if sect == "c":
 		return rec.cash[k]
 	return rec.balance[k]

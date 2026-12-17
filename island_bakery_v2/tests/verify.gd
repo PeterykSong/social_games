@@ -95,13 +95,13 @@ func _fuzz() -> int:
 	for game in 40:
 		var teams := rng.randi_range(2, 5)
 		var length: int = [8, 12, 16][rng.randi_range(0, 2)]
-		var g := Model.new_game(rng.randi_range(1, 1023), length, teams, rng.randi_range(0, 2), Model.ALL_EVENTS)
+		var g := Model.new_game(rng.randi_range(1, 1023), length, teams, rng.randi_range(0, 2), Model.ALL_EVENTS | Model.POP_MASK)
 		for q in length:
 			var ds := []
 			for i in teams:
 				ds.append({"price": rng.randi_range(5, 45) * 100, "make": rng.randi_range(0, 400) * 100,
 					"promo": rng.randi_range(0, 210) * 100000, "mat": rng.randi_range(300, 1300),
-					"rd": rng.randi_range(0, 35) * 100000, "workers": rng.randi_range(0, 16), "buy": rng.randi_range(0, 4),
+					"rd": rng.randi_range(0, 35) * 100000, "workers": rng.randi_range(0, 16), "ot": rng.randi_range(-1, 5) * 5, "buy": rng.randi_range(0, 4),
 					"loan": rng.randi_range(-60, 60), "branch": rng.randi_range(0, 1), "div": rng.randi_range(0, 30),
 					"choice": rng.randi_range(0, 2)})
 			Model.play_quarter(g, ds)
