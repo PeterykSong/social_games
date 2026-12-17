@@ -1,0 +1,30 @@
+; Engine configuration file.
+; 섬마을 빵집 2 (한 컴퓨터 턴제판). 편집기 없이도 고칠 수 있도록 손으로 쓴 설정입니다.
+
+config_version=5
+
+[application]
+
+config/name="섬마을 빵집 2"
+config/description="한 컴퓨터에서 팀이 돌아가며 빵집을 경영하는 턴제 경제 수업 게임"
+run/main_scene="res://main.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="island_bakery2"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[autoload]
+
+Game="*res://scripts/game.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(1, 0.973, 0.925, 1)

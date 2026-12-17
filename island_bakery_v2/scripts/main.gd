@@ -1,0 +1,1764 @@
+## 섬마을 빵집 2: 화면 (1단계, 2D).
+## 화면은 모두 코드로 만듭니다. Game.S.phase 에 따라 한 화면씩 다시 그립니다.
+## 단축키: B 화면 가리기/다시 보기, F11 전체 화면.
+extends Control
+
+const Model = preload("res://scripts/model.gd")
+
+# ---- 색 ----
+const BG := Color("fff8ec")
+const PANEL := Color("ffffff")
+const LINE := Color("e8dcc8")
+const INK := Color("2b2420")
+const SOFT := Color("6b5e55")
+const ACCENT := Color("c8641e")
+const ACCENT_SOFT := Color("fdebd8")
+const GOOD := Color("2e8b57")
+const BAD := Color("c0392b")
+const TEAM_COL := [Color("257de0"), Color("f47230"), Color("00a888"), Color("6a4ce2"), Color("e24d8b")]
+const COMP_COL := [Color("8d8478"), Color("b08a3e")]
+const FR_COL := Color("5b6773")
+
+const SEASON_NAME := ["1~3월", "4~6월", "7~9월", "10~12월"]
+const EV := {
+	"flour": {"t": "밀가루 값 급등", "d": "이번 분기와 다음 분기에 재료비가 1.4배가 됩니다. 값을 올릴까요, 이익을 줄이고 버틸까요?"},
+	"order": {"t": "큰 단체 주문", "d": "학교 행사에서 빵 1,500개를 개당 1,600원에 주문했습니다. 돈은 다음 분기에 받습니다(받을 돈). 빵이 모자라 못 보내면 개당 500원을 물어 줍니다.",
+		"yes": "주문 받기", "no": "거절하기", "yd": "만들 개수에 1,500개를 더 넣으세요. 단체 주문에 먼저 보내고 남은 빵을 손님에게 팝니다.", "nd": "평소대로 장사합니다."},
+	"cartel": {"t": "\"같이 값을 올리자\"는 제안", "d": "다른 빵집이 다음 두 분기 동안 모두 2,800원 이상 받자고 몰래 제안했습니다. 두 팀 이상 응하면 약속이 됩니다. 들키면(분기마다 25%) 벌금 500만 원을 내고 4분기 동안 나쁜 소문이 납니다.",
+		"yes": "응한다", "no": "거절한다", "yd": "약속이 되면 다음 두 분기 동안 2,800원보다 싸게 팔 수 없습니다. 담합은 법으로 금지되어 있습니다.", "nd": "값은 우리가 정합니다."},
+	"eco": {"t": "친환경 포장", "d": "종이 포장으로 바꾸면 빵 한 개당 100원이 더 들지만 손님이 좋아합니다(인기 1.1배). 한 번 바꾸면 끝까지 갑니다.",
+		"yes": "도입한다", "no": "안 한다", "yd": "이번 분기부터 재료비 +100원, 인기 1.1배.", "nd": "지금 포장을 그대로 씁니다."},
+	"wage": {"t": "직원들의 임금 인상 요구", "d": "직원들이 임금을 10% 올려 달라고 합니다. 거절하면 이번 분기와 다음 분기에 직원들이 덜 만듭니다(생산 능력 0.8배).",
+		"yes": "올려 준다", "no": "거절한다", "yd": "임금이 분기 300만 원에서 330만 원으로(끝까지).", "nd": "이번 분기와 다음 분기 직원 한 명이 3,600개만 만듭니다."},
+	"franchise": {"t": "대형 프랜차이즈 진출", "d": "1,900원에 홍보까지 하는 큰 빵집이 섬에 들어와 끝까지 장사합니다. 섬에 손님이 조금 늘지만 나눠 가져야 합니다."},
+	"rate": {"t": "금리 인상", "d": "은행 대출 이자가 분기 2%에서 3%로 오릅니다(끝까지)."},
+	"boom": {"t": "빵 유행", "d": "이번 분기와 다음 분기에 섬 사람들이 빵을 1.25배 더 찾습니다."},
+	"slump": {"t": "경기 침체", "d": "이번 분기부터 세 분기 동안 섬 전체 손님이 0.8배로 줄어듭니다."},
+}
+## 재무제표 줄: [키, 이름, 종류(0 보통, 1 합계, 2 비용), 계산 방법]
+const LINES := {
+	"i": [["revenue", "매출 (빵 판 돈)", 1, "판매 개수 × 가격 + 단체 주문 개수 × 1,600원"],
+		["cogs", "매출원가 (팔린 빵의 재료비)", 2, "팔린 빵 개수 × 빵 한 개 재료비 (냉동 반죽에서 판 빵은 지난 분기 재료비)"],
+		["waste", "버린 빵", 2, "버린 빵 개수 × 빵 한 개 재료비"],
+		["gross", "매출총이익", 1, "매출 − 매출원가 − 버린 빵"],
+		["wages", "인건비", 2, "직원 수 × 임금 (+ 내보낸 직원 위로금)"], ["rent", "임대료", 2, ""], ["promo", "홍보비", 2, ""],
+		["dep", "감가상각비 (오븐이 낡은 만큼)", 2, "오븐 한 대 50만 원 (2호점은 37.5만 원)"], ["dev", "개발비", 2, ""],
+		["op", "영업이익", 1, "매출총이익 − 인건비 − 임대료 − 홍보비 − 감가상각비 − 개발비"],
+		["interest", "이자비용", 2, "분기 초 대출 × 이자율 (긴급 대출은 6%)"], ["fine", "벌금·위약금", 2, ""],
+		["pretax", "세전이익", 1, "영업이익 − 이자비용 − 벌금·위약금"],
+		["tax", "세금", 2, "세전이익이 0보다 크면 그 10% (1원 아래 버림), 아니면 0"],
+		["net", "순이익", 1, "세전이익 − 세금"]],
+	"b": [["cash", "현금", 0, "현금흐름표의 분기 말 현금"], ["ar", "받을 돈 (외상)", 0, "이번 분기 단체 주문 매출 (다음 분기에 받음)"],
+		["inv", "재고 (냉동 반죽)", 0, "남은 빵의 절반 × 이번 분기 재료비"], ["equip", "설비 (오븐·2호점)", 0, "지난 분기 설비 + 이번에 산 것 − 감가상각비"],
+		["assets", "자산 합계", 1, "현금 + 받을 돈 + 재고 + 설비"]],
+	"e": [["loan", "빌린 돈 (대출)", 0, "대출 + 긴급 대출"], ["capital", "자본금", 0, ""],
+		["retained", "모은 이익 (이익잉여금)", 0, "지난 분기 모은 이익 + 이번 분기 순이익 − 배당"],
+		["equity", "부채와 자본 합계", 1, "빌린 돈 + 자본금 + 모은 이익. 자산 합계와 같아야 합니다"]],
+	"c": [["start", "분기 초 현금", 0, ""], ["op_in", "들어온 돈: 빵 판 돈 (지난 분기 외상 포함)", 2, "현금으로 판 매출 + 지난 분기 받을 돈"],
+		["op_out", "나간 돈: 재료비·인건비·임대료·홍보비·개발비·이자·세금·벌금", 2, "만든 빵 전부의 재료비 + 인건비 + 임대료 + 홍보비 + 개발비 + 이자 + 세금 + 벌금·위약금"],
+		["op", "영업활동 현금흐름", 1, "들어온 돈 − 나간 돈"], ["inv", "투자활동 현금흐름 (오븐·2호점)", 1, "− (오븐 값 + 2호점 값)"],
+		["fin", "재무활동 현금흐름 (대출·상환·배당)", 1, "빌린 돈 + 긴급 대출 − 갚은 돈 − 배당"],
+		["end", "분기 말 현금", 1, "분기 초 현금 + 영업 + 투자 + 재무"]],
+}
+
+var font: SystemFont
+var bold: SystemFont
+var top_q: Label
+var top_phase: Label
+var top_phase_box: PanelContainer
+var scroll: ScrollContainer
+var content: VBoxContainer
+var bottom: HBoxContainer
+var curtain: Control
+var curtain_note: Label
+var dialog: ConfirmationDialog
+var dialog_ok: Callable
+var screen := "title"          # title, setup, game
+var setup := {}
+var reveal := false          # 교사가 잠시 팀별 숫자를 보이는 중
+var preview_box: VBoxContainer
+var shots_dir := ""
+
+
+# =================================================================== 시작
+func _ready() -> void:
+	_build_theme()
+	_build_layout()
+	get_window().min_size = Vector2i(1200, 700)
+	_reset_setup()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shots="):
+			shots_dir = a.substr(8)
+	if shots_dir != "":
+		Game.save_path = "user://demo.dat"
+		_run_shots.call_deferred()
+		return
+	render()
+
+
+func _reset_setup() -> void:
+	setup = {"gid": 1 + randi() % 1023, "length": 12, "teams": 4, "computer": 0, "fs": 1, "board": 1, "mask": Model.ALL_EVENTS,
+		"names": Game.TEAM_NAMES.duplicate()}
+
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo:
+		if ev.keycode == KEY_B:
+			toggle_curtain()
+			get_viewport().set_input_as_handled()
+		elif ev.keycode == KEY_ESCAPE and curtain.visible:
+			toggle_curtain()
+			get_viewport().set_input_as_handled()
+		elif ev.keycode == KEY_F11:
+			toggle_fullscreen()
+			get_viewport().set_input_as_handled()
+
+
+func toggle_fullscreen() -> void:
+	var w := get_window()
+	w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+
+
+func toggle_curtain() -> void:
+	curtain.visible = not curtain.visible
+	if curtain.visible:
+		var t := "화면을 가렸습니다"
+		if screen == "game" and Game.S.phase in ["handoff", "review", "decide"]:
+			t = "%s 차례 · 화면을 가렸습니다" % shop_name(Game.team_of_turn())
+		curtain_note.text = t
+
+
+# =================================================================== 테마와 틀
+func _sb(bg: Color, border: Color, bw := 2, radius := 10, pad_h := 14, pad_v := 8) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(bw)
+	s.set_corner_radius_all(radius)
+	s.content_margin_left = pad_h
+	s.content_margin_right = pad_h
+	s.content_margin_top = pad_v
+	s.content_margin_bottom = pad_v
+	return s
+
+
+func _build_theme() -> void:
+	var names := PackedStringArray(["Malgun Gothic", "맑은 고딕", "Noto Sans KR", "Noto Sans CJK KR", "Apple SD Gothic Neo", "NanumGothic"])
+	font = SystemFont.new()
+	font.font_names = names
+	bold = SystemFont.new()
+	bold.font_names = names
+	bold.font_weight = 700
+	var th := Theme.new()
+	th.default_font = font
+	th.default_font_size = 21
+	th.set_color("font_color", "Label", INK)
+	for t in ["Button", "CheckBox"]:
+		th.set_color("font_color", t, INK)
+		th.set_color("font_hover_color", t, INK)
+		th.set_color("font_focus_color", t, INK)
+		th.set_color("font_pressed_color", t, Color.WHITE)
+		th.set_color("font_hover_pressed_color", t, Color.WHITE)
+		th.set_color("font_disabled_color", t, Color("b8aea3"))
+	th.set_stylebox("normal", "Button", _sb(PANEL, LINE))
+	th.set_stylebox("hover", "Button", _sb(Color("fff3e3"), Color("e0b98f")))
+	th.set_stylebox("pressed", "Button", _sb(ACCENT, ACCENT))
+	th.set_stylebox("hover_pressed", "Button", _sb(Color("b55716"), Color("b55716")))
+	th.set_stylebox("disabled", "Button", _sb(Color("f6f1ea"), LINE))
+	th.set_stylebox("focus", "Button", _sb(Color(0, 0, 0, 0), Color("e0b98f"), 2))
+	th.set_stylebox("panel", "PanelContainer", _sb(PANEL, LINE, 1, 14, 20, 16))
+	th.set_stylebox("normal", "LineEdit", _sb(PANEL, LINE, 2, 8, 10, 6))
+	th.set_stylebox("focus", "LineEdit", _sb(PANEL, ACCENT, 2, 8, 10, 6))
+	th.set_color("font_color", "LineEdit", INK)
+	th.set_color("font_placeholder_color", "LineEdit", Color("b8aea3"))
+	th.set_color("font_color", "CheckBox", INK)
+	for t in ["normal", "pressed", "hover", "hover_pressed", "focus", "disabled"]:
+		var e := StyleBoxEmpty.new()
+		e.content_margin_left = 4
+		e.content_margin_top = 4
+		e.content_margin_bottom = 4
+		th.set_stylebox(t, "CheckBox", e)
+	for k in ["font_pressed_color", "font_hover_pressed_color", "font_hover_color", "font_focus_color"]:
+		th.set_color(k, "CheckBox", INK)
+	th.set_stylebox("panel", "AcceptDialog", _sb(PANEL, LINE, 1, 12, 20, 16))
+	# 조절바: 굵은 막대와 큰 손잡이 (교실 화면에서 잘 보이게)
+	th.set_stylebox("slider", "HSlider", _sb(Color("eadfce"), Color("eadfce"), 0, 6, 0, 5))
+	th.set_stylebox("grabber_area", "HSlider", _sb(ACCENT, ACCENT, 0, 6, 0, 5))
+	th.set_stylebox("grabber_area_highlight", "HSlider", _sb(Color("b55716"), Color("b55716"), 0, 6, 0, 5))
+	var knob := _circle(15, ACCENT)
+	th.set_icon("grabber", "HSlider", knob)
+	th.set_icon("grabber_highlight", "HSlider", _circle(15, Color("b55716")))
+	th.set_icon("grabber_disabled", "HSlider", _circle(15, Color("cfc4b5")))
+	get_window().theme = th
+
+
+## 흰 테두리가 있는 동그라미 그림 (조절바 손잡이)
+func _circle(r: int, c: Color) -> ImageTexture:
+	var img := Image.create(r * 2, r * 2, false, Image.FORMAT_RGBA8)
+	for y in r * 2:
+		for x in r * 2:
+			var dist := Vector2(x + 0.5 - r, y + 0.5 - r).length()
+			var a := clampf(r - dist, 0.0, 1.0)
+			var cc: Color = c if dist < r - 3.5 else Color.WHITE
+			if dist > r - 1.5:
+				cc = Color("d8c9b4")
+			img.set_pixel(x, y, Color(cc.r, cc.g, cc.b, a))
+	return ImageTexture.create_from_image(img)
+
+
+func _build_layout() -> void:
+	var bg := ColorRect.new()
+	bg.color = BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right"]:
+		m.add_theme_constant_override("margin_" + side, 28)
+	m.add_theme_constant_override("margin_top", 14)
+	m.add_theme_constant_override("margin_bottom", 14)
+	add_child(m)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	m.add_child(v)
+	# 위 띠
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 14)
+	top.add_child(L("섬마을 빵집 2", 26, ACCENT, true))
+	top.add_child(spacer())
+	top_q = L("", 22, INK, true)
+	top.add_child(top_q)
+	top_phase_box = PanelContainer.new()
+	top_phase = L("", 19, Color.WHITE, true)
+	top_phase_box.add_child(top_phase)
+	top.add_child(top_phase_box)
+	top.add_child(B("화면 가리기 (B)", toggle_curtain))
+	top.add_child(B("전체 화면 (F11)", toggle_fullscreen))
+	v.add_child(top)
+	# 가운데 (스크롤)
+	scroll = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	content = VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 14)
+	scroll.add_child(content)
+	v.add_child(scroll)
+	# 아래 띠
+	bottom = HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 12)
+	bottom.custom_minimum_size.y = 56
+	v.add_child(bottom)
+	# 가림막
+	curtain = ColorRect.new()
+	(curtain as ColorRect).color = Color("2b2420")
+	curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	curtain.visible = false
+	curtain.mouse_filter = Control.MOUSE_FILTER_STOP
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cv := VBoxContainer.new()
+	cv.alignment = BoxContainer.ALIGNMENT_CENTER
+	curtain_note = L("화면을 가렸습니다", 40, Color.WHITE, true)
+	curtain_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cv.add_child(curtain_note)
+	var hint := L("B 키를 누르거나 화면을 누르면 다시 보입니다", 22, Color("d9cbbb"))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cv.add_child(hint)
+	cc.add_child(cv)
+	curtain.add_child(cc)
+	curtain.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed:
+			toggle_curtain())
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	layer.add_child(curtain)
+	add_child(layer)
+	# 확인 창
+	dialog = ConfirmationDialog.new()
+	dialog.title = "확인"
+	dialog.cancel_button_text = "취소"
+	dialog.confirmed.connect(func():
+		if dialog_ok.is_valid():
+			dialog_ok.call())
+	add_child(dialog)
+
+
+func ask(text: String, ok_text: String, cb: Callable) -> void:
+	dialog.dialog_text = text
+	dialog.ok_button_text = ok_text
+	dialog_ok = cb
+	dialog.popup_centered(Vector2i(720, 0))
+
+
+# =================================================================== 작은 부품
+func L(text: String, size := 0, color = null, b := false) -> Label:
+	var l := Label.new()
+	l.text = text
+	if size > 0:
+		l.add_theme_font_size_override("font_size", size)
+	if color != null:
+		l.add_theme_color_override("font_color", color)
+	if b:
+		l.add_theme_font_override("font", bold)
+	return l
+
+
+## 줄바꿈 되는 글
+func P(text: String, size := 0, color = null, b := false) -> Label:
+	var l := L(text, size, color, b)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.custom_minimum_size.x = 80
+	return l
+
+
+func B(text: String, cb: Callable, kind := "") -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size.y = 46
+	if kind == "primary" or kind == "big":
+		b.add_theme_stylebox_override("normal", _sb(ACCENT, ACCENT, 2, 12, 22, 10))
+		b.add_theme_stylebox_override("hover", _sb(Color("b55716"), Color("b55716"), 2, 12, 22, 10))
+		b.add_theme_stylebox_override("pressed", _sb(Color("9c4a12"), Color("9c4a12"), 2, 12, 22, 10))
+		b.add_theme_stylebox_override("disabled", _sb(Color("e8d5c2"), Color("e8d5c2"), 2, 12, 22, 10))
+		b.add_theme_color_override("font_color", Color.WHITE)
+		b.add_theme_color_override("font_hover_color", Color.WHITE)
+		b.add_theme_color_override("font_disabled_color", Color("fff8ec"))
+		b.add_theme_font_override("font", bold)
+		if kind == "big":
+			b.add_theme_font_size_override("font_size", 30)
+			b.custom_minimum_size = Vector2(420, 84)
+	b.pressed.connect(cb)
+	return b
+
+
+func spacer() -> Control:
+	var c := Control.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return c
+
+
+func gap(h: int) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size.y = h
+	return c
+
+
+func row(items: Array, sep := 12) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", sep)
+	for it in items:
+		h.add_child(it if it is Control else L(str(it)))
+	return h
+
+
+func col(items: Array, sep := 10) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", sep)
+	for it in items:
+		v.add_child(it if it is Control else L(str(it)))
+	return v
+
+
+func card(items: Array, accent = null, sep := 10) -> PanelContainer:
+	var p := PanelContainer.new()
+	if accent != null:
+		var s := _sb(PANEL, accent, 1, 14, 20, 16)
+		s.border_width_left = 8
+		p.add_theme_stylebox_override("panel", s)
+	p.add_child(col(items, sep))
+	return p
+
+
+func badge(text: String, c: Color) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _sb(c, c, 0, 999, 12, 3))
+	p.add_child(L(text, 17, Color.WHITE, true))
+	return p
+
+
+func chip(text: String) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _sb(Color("fbf4ea"), LINE, 1, 999, 12, 3))
+	p.add_child(L(text, 17, SOFT))
+	return p
+
+
+func flow(items: Array, sep := 8) -> HFlowContainer:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", sep)
+	f.add_theme_constant_override("v_separation", sep)
+	for it in items:
+		f.add_child(it)
+	return f
+
+
+## 고르기 단추 묶음. opts: [[값, 이름], ...]
+func seg(opts: Array, cur, cb: Callable, enabled := true) -> HFlowContainer:
+	var items := []
+	for o in opts:
+		var b := Button.new()
+		b.text = o[1]
+		b.toggle_mode = true
+		b.button_pressed = o[0] == cur
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size.y = 46
+		b.disabled = not enabled
+		var v = o[0]
+		b.pressed.connect(func(): cb.call(v))
+		items.append(b)
+	return flow(items, 6)
+
+
+## [−] 값 [+]
+func stepper(val: int, lo: int, hi: int, cb: Callable, text: String, step := 1) -> HBoxContainer:
+	var minus := B("−", func(): cb.call(maxi(lo, val - step)))
+	var plus := B("+", func(): cb.call(mini(hi, val + step)))
+	minus.custom_minimum_size.x = 48
+	plus.custom_minimum_size.x = 48
+	minus.disabled = val <= lo
+	plus.disabled = val >= hi
+	var l := L(text, 22, INK, true)
+	l.custom_minimum_size.x = 150
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return row([minus, l, plus], 6)
+
+
+func slider(lo: float, hi: float, step: float, val: float, cb: Callable, width := 420) -> HSlider:
+	var s := HSlider.new()
+	s.min_value = lo
+	s.max_value = hi
+	s.step = step
+	s.value = val
+	s.custom_minimum_size = Vector2(width, 32)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.focus_mode = Control.FOCUS_NONE
+	s.value_changed.connect(cb)
+	return s
+
+
+## 막대 하나 (frac 0..1)
+func hbar(frac: float, c: Color, w := 240, h := 18) -> Control:
+	var box := Control.new()
+	box.custom_minimum_size = Vector2(w, h)
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var back := ColorRect.new()
+	back.color = Color("f3ebdf")
+	back.size = Vector2(w, h)
+	box.add_child(back)
+	var fg := ColorRect.new()
+	fg.color = c
+	fg.size = Vector2(maxf(0.0, minf(1.0, frac)) * w, h)
+	box.add_child(fg)
+	return box
+
+
+## 0 을 가운데에 두고 양쪽으로 뻗는 막대
+func dbar(v: float, maxabs: float, w := 200, h := 16) -> Control:
+	var box := Control.new()
+	box.custom_minimum_size = Vector2(w, h)
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var back := ColorRect.new()
+	back.color = Color("f3ebdf")
+	back.size = Vector2(w, h)
+	box.add_child(back)
+	var half := w / 2.0
+	var ln := 0.0 if maxabs <= 0 else minf(1.0, absf(v) / maxabs) * half
+	var fg := ColorRect.new()
+	fg.color = GOOD if v >= 0 else BAD
+	fg.position = Vector2(half if v >= 0 else half - ln, 0)
+	fg.size = Vector2(ln, h)
+	box.add_child(fg)
+	var mid := ColorRect.new()
+	mid.color = SOFT
+	mid.position = Vector2(half - 1, -2)
+	mid.size = Vector2(2, h + 4)
+	box.add_child(mid)
+	return box
+
+
+func swatch(c: Color, s := 16) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = c
+	r.custom_minimum_size = Vector2(s, s)
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return r
+
+
+## 표. cells 는 한 줄씩 [칸, 칸, ...]. 칸은 글이나 Control. right: 오른쪽 정렬할 칸 번호들
+func table(head: Array, rows: Array, right: Array = []) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = head.size()
+	g.add_theme_constant_override("h_separation", 22)
+	g.add_theme_constant_override("v_separation", 8)
+	var has_head := false
+	for h in head:
+		if h != "":
+			has_head = true
+	for i in head.size():
+		if not has_head:
+			break
+		var l := L(head[i], 17, SOFT, true)
+		if i in right:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		g.add_child(l)
+	for r in rows:
+		for i in r.size():
+			var c = r[i]
+			if c is Control:
+				g.add_child(c)
+			else:
+				var l := L(str(c))
+				if i in right:
+					l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				g.add_child(l)
+	return g
+
+
+## 지표 칸: 작은 이름, 큰 값, 작은 설명
+func kpi(label: String, value: String, sub := "", c = null) -> PanelContainer:
+	var items: Array = [L(label, 17, SOFT), L(value, 30, c if c != null else INK, true)]
+	if sub != "":
+		items.append(P(sub, 16, SOFT))
+	var p := card(items, null, 2)
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return p
+
+
+# =================================================================== 글자
+static func fmt(n) -> String:
+	var v := int(round(float(n)))
+	var s := str(absi(v))
+	var out := ""
+	var c := 0
+	for i in range(s.length() - 1, -1, -1):
+		out = s[i] + out
+		c += 1
+		if c % 3 == 0 and i > 0:
+			out = "," + out
+	return ("−" if v < 0 else "") + out
+
+
+static func won(n) -> String:
+	return fmt(n) + "원"
+
+
+static func man(n) -> String:
+	if n == 0:
+		return "0원"
+	var v := float(n) / 10000.0
+	var a := absf(v)
+	var t := ""
+	if a < 100:
+		t = ("%.1f" % a).trim_suffix(".0")
+	else:
+		t = fmt(roundi(a))
+	return ("−" if v < 0 else "") + t + "만 원"
+
+
+static func q_name(q: int) -> String:
+	return "%d년차 %d분기" % [ceili(q / 4.0), (q - 1) % 4 + 1]
+
+
+static func q_long(q: int) -> String:
+	return "%s (%s)" % [q_name(q), SEASON_NAME[(q - 1) % 4]]
+
+
+static func parse_num(s: String):
+	var t := s.replace("−", "-").replace("–", "-").replace(",", "").replace(" ", "").replace("원", "")
+	if t == "" or not (t.is_valid_int()):
+		return null
+	return t.to_int()
+
+
+func shop_name(i: int) -> String:
+	return Game.S.g.shops[i].name
+
+
+func shop_col(i: int) -> Color:
+	var G: Dictionary = Game.S.g
+	if i < G.teams:
+		return TEAM_COL[i]
+	if i < G.shops.size():
+		return COMP_COL[i - G.teams]
+	return FR_COL
+
+
+func shop_label(i: int, size := 21) -> HBoxContainer:
+	var G: Dictionary = Game.S.g
+	var t: String = shop_name(i) + ("" if i < G.teams else " (컴퓨터)")
+	return row([swatch(shop_col(i)), L(t, size, INK, true)], 8)
+
+
+# =================================================================== 그리기
+func render(keep_scroll := false) -> void:
+	var sv := scroll.scroll_vertical
+	for c in content.get_children():
+		content.remove_child(c)
+		c.queue_free()
+	for c in bottom.get_children():
+		bottom.remove_child(c)
+		c.queue_free()
+	preview_box = null
+	var phase := screen
+	if screen == "game":
+		phase = Game.S.phase
+	match phase:
+		"title": _title()
+		"setup": _setup()
+		"brief": _brief()
+		"handoff": _handoff()
+		"review": _review()
+		"decide": _decide()
+		"ready": _ready_screen()
+		"results": _results()
+		"final": _final()
+	_top_bar(phase)
+	if keep_scroll:
+		_restore_scroll.call_deferred(sv)
+	else:
+		scroll.scroll_vertical = 0
+
+
+func _restore_scroll(sv: int) -> void:
+	await get_tree().process_frame
+	scroll.scroll_vertical = sv
+
+
+func _top_bar(phase: String) -> void:
+	var team_turn := phase in ["handoff", "review", "decide"]
+	var c := ACCENT
+	var t := ""
+	top_q.text = ""
+	if screen == "game":
+		var G: Dictionary = Game.S.g
+		var q: int = G.q if phase in ["results", "final"] else G.q + 1
+		top_q.text = "판 %d · %s" % [G.gid, q_long(mini(q, G.length))]
+		if team_turn:
+			var i := Game.team_of_turn()
+			t = "%s 차례 (%d/%d)" % [shop_name(i), Game.S.turn + 1, G.teams]
+			c = shop_col(i)
+		elif phase == "final":
+			t = "최종 결과"
+		else:
+			t = "교사 턴"
+			c = INK
+	elif screen == "setup":
+		t = "새 게임 만들기"
+		c = INK
+	top_phase_box.visible = t != ""
+	top_phase.text = t
+	top_phase_box.add_theme_stylebox_override("panel", _sb(c, c, 0, 999, 16, 4))
+
+
+func go(s: String) -> void:
+	screen = s
+	render()
+
+
+# =================================================================== 첫 화면
+func _title() -> void:
+	var cc := CenterContainer.new()
+	cc.custom_minimum_size.y = 680
+	var items: Array = [
+		L("섬마을 빵집 2", 64, ACCENT, true),
+		P("손님도, 가게도, 날씨도 똑같은 섬에서 팀마다 빵집을 하나씩 맡습니다.\n한 분기(3개월)가 한 턴입니다. 교사 턴에 소식과 순위를 보고, 현금이 많은 팀부터 차례로 컴퓨터 앞에서 결정을 입력합니다.\n모든 팀이 정하면 다시 교사 턴으로 돌아와 한 분기를 진행합니다.", 22, SOFT),
+		gap(10),
+		B("새 게임 만들기", func():
+			_reset_setup()
+			go("setup"), "big"),
+	]
+	var info := Game.saved_info()
+	if info != "":
+		items.append(B("이어 하기 · " + info, func():
+			if Game.load_saved():
+				go("game")))
+	items.append(B("끝내기", func(): get_tree().quit()))
+	var v := col(items, 16)
+	v.custom_minimum_size.x = 900
+	cc.add_child(v)
+	content.add_child(cc)
+
+
+# =================================================================== 새 게임 설정
+func _setup() -> void:
+	var gid := SpinBox.new()
+	gid.min_value = 1
+	gid.max_value = 1023
+	gid.value = setup.gid
+	gid.custom_minimum_size.x = 150
+	gid.value_changed.connect(func(v): setup.gid = int(v))
+	var left := col([
+		L("판 번호", 22, INK, true),
+		row([gid, B("새로 뽑기", func():
+			setup.gid = 1 + randi() % 1023
+			render(true))]),
+		P("판 번호가 같으면 사건 순서와 손님 수의 흔들림이 같습니다. 다른 반과 비교하려면 같은 번호를 쓰세요.", 17, SOFT),
+		gap(6),
+		L("게임 길이", 22, INK, true),
+		seg([[8, "8분기 (2년)"], [12, "12분기 (3년)"], [16, "16분기 (4년)"]], setup.length, func(v):
+			setup.length = v
+			render(true)),
+		gap(6),
+		L("팀 수", 22, INK, true),
+		seg([[2, "2팀"], [3, "3팀"], [4, "4팀"], [5, "5팀"]], setup.teams, func(v):
+			setup.teams = v
+			render(true)),
+		gap(6),
+		L("컴퓨터 빵집", 22, INK, true),
+		seg([[0, "없음"], [1, "1곳"], [2, "2곳"]], setup.computer, func(v):
+			setup.computer = v
+			render(true)),
+		P("싼빵집(1,700원)과 광고빵집(2,300원, 좋은 재료, 홍보 많이)이 차례로 들어옵니다. 팀이 적을 때 시장을 채웁니다.", 17, SOFT),
+		gap(6),
+		L("재무제표 실습", 22, INK, true),
+		seg([[0, "안 함"], [1, "쉬움 (3칸)"], [2, "보통 (8칸)"], [3, "어려움 (16칸)"]], setup.fs, func(v):
+			setup.fs = v
+			render(true)),
+		P("켜면 팀 차례가 올 때마다 먼저 지난 분기 장부의 빈칸을 채우고 결정합니다. 끄면 결과 요약을 보고 바로 결정합니다.", 17, SOFT),
+		gap(6),
+		L("교사 화면(모두가 보는 화면)에 보일 팀 정보", 22, INK, true),
+		seg([[1, "가격만 공개"], [2, "시장 전체만"], [0, "모두 공개"]], setup.board, func(v):
+			setup.board = v
+			render(true)),
+		P(["모든 빵집의 판매량, 매출, 이익, 현금을 보여 줍니다. 서로의 성적을 보며 따라 하거나 경쟁합니다. (재무제표 실습 중에는 팀이 채울 칸만 가립니다.)",
+			"가격만 보여 줍니다. 가게 앞 가격표처럼 누구나 볼 수 있는 정보입니다. 판매량과 돈은 각 팀이 자기 차례에 자기 것만 봅니다.",
+			"섬 전체 손님과 평균 가격만 보여 줍니다. 다른 빵집의 가격도 각자 짐작해야 합니다."][setup.board], 17, SOFT),
+		P("최종 결과 화면에서는 모두 공개합니다. 토론할 때는 교사 화면의 '팀별 숫자 보이기'로 잠시 보일 수 있습니다.", 17, SOFT),
+	], 8)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# 팀 이름과 사건
+	var names := []
+	for i in setup.teams:
+		var e := LineEdit.new()
+		e.text = setup.names[i]
+		e.max_length = 12
+		e.custom_minimum_size.x = 260
+		var k: int = i
+		e.text_changed.connect(func(t): setup.names[k] = t)
+		names.append(row([swatch(TEAM_COL[i], 22), L("%d팀" % (i + 1), 21, SOFT), e], 10))
+	var evs := []
+	for i in Model.EVENTS.size():
+		var e: String = Model.EVENTS[i]
+		var cb := CheckBox.new()
+		cb.text = EV[e].t + (" (팀이 고름)" if e in Model.CHOICE else "")
+		cb.button_pressed = ((setup.mask >> i) & 1) == 1
+		cb.focus_mode = Control.FOCUS_NONE
+		var bit: int = i
+		cb.toggled.connect(func(on):
+			setup.mask = (setup.mask | (1 << bit)) if on else (setup.mask & ~(1 << bit)))
+		evs.append(cb)
+	var right := col([L("팀 이름", 22, INK, true)] + names + [gap(10), L("사건 카드", 22, INK, true),
+		P("켠 사건만 게임 중에 한 번씩 일어납니다. 언제 일어나는지는 판 번호로 정해집니다.", 17, SOFT)] + evs, 8)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var l := card([left])
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var r := card([right])
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(row([l, r], 18))
+	bottom.add_child(B("← 처음으로", func(): go("title")))
+	bottom.add_child(spacer())
+	bottom.add_child(B("게임 시작 ▶", _start_game, "primary"))
+
+
+func _start_game() -> void:
+	var names := []
+	for i in setup.teams:
+		var n: String = setup.names[i].strip_edges()
+		names.append(n if n != "" else "%d팀" % (i + 1))
+	var go_on := func():
+		Game.new_game(setup.gid, setup.length, setup.teams, setup.computer, setup.mask, setup.fs, names, setup.board)
+		reveal = false
+		go("game")
+	if Game.saved_info() != "":
+		ask("저장된 게임이 있습니다. 지우고 새 게임을 시작할까요?", "새 게임 시작", go_on)
+	else:
+		go_on.call()
+
+
+# =================================================================== 교사 턴: 분기 시작
+func news_cards(cond: Dictionary) -> Array:
+	var out := []
+	for e in cond.events:
+		var choice: bool = e in Model.CHOICE
+		out.append(card([L(("선택 사건 · " if choice else "새 소식 · ") + EV[e].t, 23, INK, true), P(EV[e].d, 19, SOFT)]
+			+ ([P("각 팀이 차례에 예/아니오를 고릅니다.", 17, ACCENT)] if choice else []), ACCENT if choice else FR_COL, 6))
+	if out.is_empty():
+		out.append(card([L("새 소식 없음", 23, INK, true), P("이번 분기에는 특별한 사건이 없습니다.", 19, SOFT)], LINE, 6))
+	return out
+
+
+func cond_chips(cond: Dictionary, q: int) -> HFlowContainer:
+	var ch := [chip("계절 손님 ×%s" % cond.season)]
+	if cond.boom:
+		ch.append(chip("빵 유행 ×1.25"))
+	if cond.slump:
+		ch.append(chip("경기 침체 ×0.8"))
+	if cond.flour_on:
+		ch.append(chip("밀가루 값 ×1.4"))
+	ch.append(chip("대출 이자 분기 %d%%" % cond.rate))
+	if cond.franchise:
+		ch.append(chip("프랜차이즈 영업 중"))
+	if Model.year_end(q):
+		ch.append(chip("연말 결산: 배당·2호점 결정"))
+	return flow(ch)
+
+
+## 교사 화면은 모든 학생이 함께 봅니다. 팀별 숫자를 보일지 정합니다.
+## f: price 가격, sales 만든·판 개수, cash 현금, loan 빌린 돈, money 매출·이익
+## - 공개 범위(board) 1 "가격만 공개": 가격만 보이고 나머지는 각 팀이 자기 차례에만 봅니다
+## - 공개 범위 2 "시장 전체만": 가격도 가립니다 (섬 전체 손님과 평균 가격만)
+## - 공개 범위 0 "모두 공개": 재무제표 실습 중이면 팀이 채울 칸이 드러나는 숫자만 가립니다
+## 교사가 "팀별 숫자 보이기"를 누르면 (토론할 때) 그 화면에서 잠시 모두 보입니다.
+func hid(f: String) -> bool:
+	if reveal or Game.S.g.q == 0:
+		return false
+	var b: int = Game.S.get("board", 1)
+	if f == "price":
+		return b >= 2
+	if b >= 1:
+		return true
+	if Game.S.fs == 0:
+		return false
+	if f == "money":
+		return true
+	if f == "cash":
+		return "b.cash" in Game.blanks()
+	return false
+
+
+func can_hide() -> bool:
+	return Game.S.g.q > 0 and (Game.S.get("board", 1) > 0 or Game.S.fs > 0)
+
+
+func hidden_note() -> String:
+	var b: int = Game.S.get("board", 1)
+	if b == 2:
+		return "모두가 보는 화면이라 빵집마다의 가격, 판매량, 돈을 가렸습니다. 각 팀은 자기 차례에 자기 숫자만 봅니다."
+	if b == 1:
+		return "모두가 보는 화면이라 빵집마다의 판매량과 돈을 가렸습니다. 각 팀은 자기 차례에 자기 숫자만 봅니다. 가격은 가게 앞에 붙어 있으니 공개합니다."
+	return "재무제표 실습 중이라 팀이 채울 칸이 드러나는 숫자를 가렸습니다. 팀들이 장부를 채운 뒤 '팀별 숫자 보이기'를 누르세요."
+
+
+## 칸을 골라 보이는 표. cols: [[머리, 가릴지, 오른쪽 정렬, func(줄 번호) -> 칸]]
+func ctable(cols: Array, n: int) -> GridContainer:
+	var head := []
+	var right := []
+	var makers := []
+	for c in cols:
+		if c[1]:
+			continue
+		if c[2]:
+			right.append(head.size())
+		head.append(c[0])
+		makers.append(c[3])
+	var rows := []
+	for r in n:
+		var cells := []
+		for f in makers:
+			cells.append(f.call(r))
+		rows.append(cells)
+	return table(head, rows, right)
+
+
+func _brief() -> void:
+	var G: Dictionary = Game.S.g
+	var q := Game.q_next()
+	var cond := Game.cond_next()
+	content.add_child(row([L(q_long(q), 40, INK, true), badge("교사 턴: 이번 분기 소식", INK)], 16))
+	var news := news_cards(cond)
+	var nr := row(news, 14)
+	for n in news:
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(nr)
+	content.add_child(cond_chips(cond, q))
+	if q == 1:
+		content.add_child(card([L("모든 팀이 똑같이 출발합니다", 23, INK, true),
+			P("자본금 3,000만 원 = 오븐 1대 1,000만 원 + 현금 2,000만 원. 빚은 없고, 직원 2명이 있습니다. 가게 임대료는 분기 150만 원, 직원 임금은 한 명에 분기 300만 원입니다.", 19, SOFT)], ACCENT, 6))
+	if Model.year_end(q):
+		content.add_child(_year_card(q))
+	# 순위와 순서
+	var maxc := 1.0
+	for i in G.shops.size():
+		maxc = maxf(maxc, absf(G.shops[i].cash))
+	var ids: Array = Game.S.order + range(G.teams, G.shops.size())
+	var first := q == 1
+	var cols := [
+		["차례", false, false, func(r): return L("%d번째" % (r + 1) if ids[r] < G.teams else "-", 21, INK, true)],
+		["빵집", false, false, func(r): return shop_label(ids[r])],
+		["지난 분기 가격", first or hid("price"), true, func(r): return won(G.shops[ids[r]].hist[-1].price)],
+		["지난 분기 판매", first or hid("sales"), true, func(r): return fmt(G.shops[ids[r]].hist[-1].sold) + "개"],
+		["현금", hid("cash"), true, func(r): return man(G.shops[ids[r]].cash)],
+		["", hid("cash"), false, func(r): return hbar(G.shops[ids[r]].cash / maxc, shop_col(ids[r]), 200)],
+		["빌린 돈", hid("loan"), true, func(r): return man(G.shops[ids[r]].loan + G.shops[ids[r]].emg)],
+		["누적 순이익", first or hid("money"), true, func(r): return man(G.shops[ids[r]].cum_net)],
+	]
+	var items: Array = [row([L("이번 분기 차례 (현금이 많은 팀부터)", 23, INK, true), spacer()]
+		+ ([_hide_toggle()] if can_hide() else [])), ctable(cols, ids.size())]
+	if first:
+		items.append(P("첫 분기는 현금이 모두 같아서 팀 번호 순서입니다.", 17, SOFT))
+	elif hid("cash"):
+		items.append(P(hidden_note(), 17, SOFT))
+	content.add_child(card(items))
+	var info := "판 %d · %d분기 · %d팀%s · 재무제표 실습: %s · 교사 화면: %s" % [G.gid, G.length, G.teams,
+		(" + 컴퓨터 %d곳" % G.computer) if G.computer > 0 else "", Game.FS_NAMES[Game.S.fs], Game.BOARD_NAMES[Game.S.get("board", 1)]]
+	bottom.add_child(L(info, 18, SOFT))
+	bottom.add_child(spacer())
+	bottom.add_child(B("저장하고 처음 화면으로", func(): go("title")))
+	bottom.add_child(B("팀 차례 시작 ▶", func():
+		Game.begin_turns()
+		render(), "primary"))
+
+
+func _hide_toggle() -> Button:
+	return B("다시 가리기" if reveal else "팀별 숫자 보이기", func():
+		reveal = not reveal
+		render(true))
+
+
+func _year_card(q: int) -> PanelContainer:
+	var G: Dictionary = Game.S.g
+	var y := (q - 1) / 4
+	var items: Array = [L("%d년차 연말 결산" % y, 23, INK, true),
+		P("이번 분기에는 배당(모은 이익 중 주인에게 나눠 주기)과 2호점 열기를 정할 수 있습니다.", 19, SOFT)]
+	if hid("money"):
+		items.append(P("빵집마다의 올해 이익은 각 팀이 자기 차례에 봅니다.", 17, SOFT))
+	else:
+		# 화면에 넣을 때만 칸을 만든다 (만들고 안 넣으면 메모리에 남는다)
+		var rows := []
+		for i in G.shops.size():
+			var s: Dictionary = G.shops[i]
+			var yn := 0
+			for r in s.hist:
+				if r.q > (y - 1) * 4 and r.q <= y * 4:
+					yn += r.income.net
+			rows.append([shop_label(i), man(yn), dbar(yn, 15000000), man(s.retained)])
+		items.append(table(["빵집", "올해 순이익", "", "모은 이익"], rows, [1, 3]))
+	return card(items, ACCENT)
+
+
+# =================================================================== 팀 교대
+func _handoff() -> void:
+	var G: Dictionary = Game.S.g
+	var i := Game.team_of_turn()
+	var c: Color = shop_col(i)
+	var cc := CenterContainer.new()
+	cc.custom_minimum_size.y = 640
+	var box := PanelContainer.new()
+	var s := _sb(PANEL, c, 4, 24, 60, 40)
+	box.add_theme_stylebox_override("panel", s)
+	var v := col([
+		L("차례 %d / %d" % [Game.S.turn + 1, G.teams], 24, SOFT),
+		L(shop_name(i), 72, c, true),
+		L("%d팀 · %s" % [i + 1, q_long(Game.q_next())], 24, SOFT),
+		gap(8),
+		P("다른 팀은 화면을 보지 않습니다. 이 팀이 컴퓨터 앞에 오면 아래 단추를 누르세요.", 22, INK),
+		gap(8),
+		B("우리 팀 시작 ▶", func():
+			Game.start_team()
+			render(), "big"),
+	], 10)
+	for ch in v.get_children():
+		if ch is Label:
+			ch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			ch.size_flags_horizontal = Control.SIZE_FILL
+		else:
+			ch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.custom_minimum_size.x = 760
+	box.add_child(v)
+	cc.add_child(box)
+	content.add_child(cc)
+	if Game.S.turn > 0:
+		bottom.add_child(B("← 앞 팀 결정 고치기", func():
+			Game.back_team()
+			render()))
+	bottom.add_child(spacer())
+	bottom.add_child(B("이 팀은 지난 분기 그대로 (교사가 대신)", func():
+		ask("%s의 결정을 지난 분기 그대로 두고 넘어갈까요? 이번 분기 사건에는 '아니오'로 답합니다." % shop_name(i), "그대로 넘기기", func():
+			var d: Dictionary = Game.S.drafts[i]
+			if d.choice < 0:
+				d.choice = 2
+			Game.finish_team()
+			render())))
+
+
+# =================================================================== 재무제표 실습
+func _review() -> void:
+	var i := Game.team_of_turn()
+	var st: Dictionary = Game.S.g.shops[i]
+	var rec: Dictionary = st.hist[st.hist.size() - 1]
+	var P_: Dictionary = Game.practice(i)
+	var bl := Game.blanks()
+	content.add_child(row([L(shop_name(i), 36, shop_col(i), true),
+		L("지난 분기(%s) 장부 채우기" % q_name(rec.q), 30, INK, true)], 16))
+	content.add_child(P("빈칸 %d개를 계산해서 적고 '채점하기'를 누르세요. 아래 '계산에 필요한 정보'와 다른 줄의 숫자를 쓰면 됩니다." % bl.size(), 19, SOFT))
+	var x: Dictionary = rec.x
+	var facts := [
+		"판 빵 %s개 × %s" % [fmt(rec.sold), won(rec.price)] + ((" · 단체 주문 %s개 × 1,600원 (돈은 다음 분기에)" % fmt(rec.order)) if rec.order > 0 else ""),
+		"만든 빵 %s개 · 빵 한 개 재료비 %s · 지난 분기에서 넘어온 냉동 반죽 %s개" % [fmt(rec.make), won(x.m), fmt(x.inv0)],
+		"남은 빵의 절반은 냉동 반죽(재고)으로 %s개, 나머지 %s개는 버렸습니다" % [fmt(x.kept), fmt(x.wasted)],
+		"세금: 세전이익이 0보다 크면 그 10%, 아니면 0",
+	]
+	var fl := []
+	for f in facts:
+		fl.append(P("· " + f, 19, INK))
+	content.add_child(card([L("계산에 필요한 정보", 22, INK, true)] + fl, ACCENT, 4))
+	var left := card([L("손익계산서", 24, INK, true), _stmt(rec, "i", bl, P_)])
+	var right := card([L("재무상태표", 24, INK, true), L("자산", 19, SOFT, true), _stmt(rec, "b", bl, P_),
+		L("부채와 자본", 19, SOFT, true), _stmt(rec, "e", bl, P_), gap(6),
+		L("현금흐름표", 24, INK, true), _stmt(rec, "c", bl, P_)])
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(row([left, right], 16))
+	if P_.tries > 0:
+		var t := "%d칸 중 %d칸 맞았습니다." % [bl.size(), P_.right]
+		bottom.add_child(L(t, 22, GOOD if P_.right == bl.size() else ACCENT, true))
+	bottom.add_child(spacer())
+	bottom.add_child(B("채점하기", func():
+		var right_n := 0
+		for k in bl:
+			if parse_num(str(P_.vals.get(k, ""))) == Game.rec_val(rec, k):
+				right_n += 1
+		P_.tries += 1
+		P_.right = right_n
+		Game.save()
+		render(true)))
+	if P_.tries > 0 and not P_.shown:
+		bottom.add_child(B("정답 보기", func():
+			P_.shown = true
+			Game.save()
+			render(true)))
+	bottom.add_child(B("결정하러 가기 ▶" if P_.tries > 0 else "건너뛰고 결정하러 가기 ▶", func():
+		Game.to_decide()
+		render(), "primary"))
+
+
+func _stmt(rec: Dictionary, sect: String, bl: Array, P_: Dictionary) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 16)
+	g.add_theme_constant_override("v_separation", 4)
+	for ln in LINES[sect]:
+		var key: String = sect + "." + ln[0]
+		var v := Game.rec_val(rec, key)
+		var kind: int = ln[2]
+		var nm := L(("    " if kind == 2 else "") + ln[1], 19, INK, kind == 1)
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g.add_child(nm)
+		if key in bl:
+			var e := LineEdit.new()
+			e.text = str(P_.vals.get(key, ""))
+			e.placeholder_text = "원"
+			e.custom_minimum_size.x = 190
+			e.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			e.text_changed.connect(func(t): P_.vals[key] = t)
+			g.add_child(e)
+			var mark := L("", 19)
+			if P_.tries > 0:
+				var ok: bool = parse_num(str(P_.vals.get(key, ""))) == v
+				mark.text = "✓" if ok else ("✗ " + won(v) if P_.shown else "✗")
+				mark.add_theme_color_override("font_color", GOOD if ok else BAD)
+			elif ln[3] != "":
+				mark.text = "?"
+				mark.tooltip_text = ln[3]
+				mark.mouse_filter = Control.MOUSE_FILTER_STOP
+				mark.add_theme_color_override("font_color", SOFT)
+			g.add_child(mark)
+		else:
+			var vl := L(won(v), 19, INK, kind == 1)
+			vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			g.add_child(vl)
+			g.add_child(L(""))
+	return g
+
+
+# =================================================================== 팀 결정
+func _decide() -> void:
+	var G: Dictionary = Game.S.g
+	var i := Game.team_of_turn()
+	var st: Dictionary = G.shops[i]
+	var q := Game.q_next()
+	var cond := Game.cond_next()
+	var d: Dictionary = Game.S.drafts[i]
+	var c: Color = shop_col(i)
+	content.add_child(row([L(shop_name(i), 36, c, true), L("결정하기 · " + q_long(q), 30, INK, true)], 16))
+	# ---- 왼쪽: 우리 빵집 계기판 ----
+	var fixed: int = st.workers * st.wage + Model.RENT + (Model.BRANCH_RENT if st.branch else 0)
+	var k1 := row([kpi("현금", man(st.cash), "", c), kpi("빌린 돈", man(st.loan + st.emg), "이자 분기 %d%%" % cond.rate)], 10)
+	var k2 := row([kpi("누적 순이익", man(st.cum_net), "", GOOD if st.cum_net >= 0 else BAD),
+		kpi("분기마다 꼭 나가는 돈", man(fixed), "인건비 + 임대료 · 현금으로 약 %.1f분기" % (float(st.cash) / fixed))], 10)
+	var left_items: Array = [k1, k2]
+	if st.hist.size() > 0:
+		var r: Dictionary = st.hist[st.hist.size() - 1]
+		var lg: Dictionary = G.log[G.log.size() - 1]
+		var share := float(r.sold) / maxf(1.0, lg.total)
+		left_items.append(card([L("지난 분기 (%s)" % q_name(r.q), 22, INK, true),
+			P("만든 빵 %s개%s 중 %s개 팔림%s · 가격 %s" % [fmt(r.make),
+				(" + 냉동 반죽 %s개" % fmt(r.x.inv0)) if r.x.inv0 > 0 else "", fmt(r.sold),
+				(" (단체 주문 %s개 따로)" % fmt(r.order)) if r.order > 0 else "", won(r.price)], 19, INK),
+			P("매출 %s · 순이익 %s" % [man(r.income.revenue), man(r.income.net)], 19, INK),
+			P("섬 평균 빵값 %s · 섬 전체 손님 %s명 중 우리 손님 %.0f%%" % [won(lg.avg), fmt(lg.total), share * 100], 19, SOFT),
+			row([hbar(share, c, 360, 14)])], c, 4))
+		if Game.S.get("board", 1) < 2:
+			var others := []
+			for j in G.shops.size():
+				if j != i:
+					others.append(chip("%s %s" % [shop_name(j), won(G.shops[j].hist[-1].price)]))
+			if lg.cond.franchise:
+				others.append(chip("프랜차이즈 %s" % won(Model.FRANCHISE.price)))
+			left_items.append(col([L("지난 분기 다른 빵집 가격", 18, SOFT, true), flow(others)], 4))
+	var chips := [chip("오븐 %d대" % st.ovens), chip("직원 %d명 (임금 %s)" % [st.workers, man(st.wage)]), chip("새 메뉴 %d개" % st.menus)]
+	if st.rd > 0:
+		chips.append(chip("모은 개발비 %s / 300만 원" % man(st.rd)))
+	if st.branch:
+		chips.append(chip("2호점 있음"))
+	if st.eco:
+		chips.append(chip("친환경 포장"))
+	if st.cartel > 0 and st.member:
+		chips.append(chip("담합 약속 중 (2,800원 이상)"))
+	if st.rep > 0:
+		chips.append(chip("나쁜 소문 (인기 ×0.9)"))
+	if st.strike > 0:
+		chips.append(chip("직원 불만 (생산 ×0.8)"))
+	if st.emg > 0:
+		chips.append(chip("긴급 대출 %s (이자 6%%)" % man(st.emg)))
+	left_items.append(flow(chips))
+	var info_cond := cond.duplicate()
+	info_cond.events = cond.events.filter(func(e): return not e in Model.CHOICE)
+	if info_cond.events.size() > 0 or cond.events.is_empty():
+		for n in news_cards(info_cond):
+			left_items.append(n)
+	left_items.append(cond_chips(cond, q))
+	var left := col(left_items, 12)
+	left.custom_minimum_size.x = 600
+	# ---- 오른쪽: 결정 ----
+	var pv := Model.prepare(st, _for_preview(d), cond, G.gid, q, i)
+	var form: Array = []
+	var choice_ev := ""
+	for e in cond.events:
+		if e in Model.CHOICE:
+			choice_ev = e
+	if choice_ev != "":
+		var ev: Dictionary = EV[choice_ev]
+		form.append(card([L("선택 사건 · " + ev.t, 23, INK, true), P(ev.d, 18, SOFT),
+			seg([[1, ev.yes], [2, ev.no]], d.choice, func(v):
+				d.choice = v
+				Game.save()
+				render(true)),
+			P(ev.yd if d.choice == 1 else (ev.nd if d.choice == 2 else "예 또는 아니오를 꼭 골라 주세요."), 17,
+				ACCENT if d.choice < 0 else SOFT)], ACCENT, 6))
+	var avg_hint := ""
+	if G.log.size() > 0:
+		avg_hint = "지난 분기 섬 평균 %s" % won(G.log[G.log.size() - 1].avg)
+	var price_l := L(won(d.price), 26, INK, true)
+	price_l.custom_minimum_size.x = 130
+	var price_s := slider(1000, 4000, 100, d.price, func(v):
+		d.price = int(v)
+		price_l.text = won(d.price)
+		Game.save()
+		_refresh_preview(i), 460)
+	var price_items: Array = [row([L("빵 한 개 가격", 22, INK, true), spacer(), L(avg_hint, 17, SOFT)]), row([price_s, price_l])]
+	if st.cartel > 0 and st.member:
+		price_items.append(P("담합 약속 때문에 2,800원보다 싸게 팔 수 없습니다.", 17, BAD))
+	form.append(col(price_items, 4))
+	form.append(amount_box(i, "mat", "빵 한 개 재료비", Model.MAT_MIN, Model.MAT_MAX, Model.MAT_STEP,
+		[[600, "권장: 보통 600원"], [800, "권장: 좋은 재료 800원"]]))
+	form.append(amount_box(i, "promo", "홍보비 (이번 분기)", 0, Model.PROMO_MAX, Model.PROMO_STEP,
+		[[0, "안 함"], [800000, "권장: 조금 80만 원"], [1800000, "권장: 많이 180만 원"]]))
+	var hire := "지금 %d명" % st.workers
+	if d.workers > st.workers:
+		hire = "%d명 새로 뽑기" % (d.workers - st.workers)
+	elif d.workers < st.workers:
+		hire = "%d명 내보내기 (위로금 한 명에 %s)" % [st.workers - d.workers, man(st.wage / 2)]
+	form.append(col([row([L("직원", 22, INK, true), spacer(), L(hire, 17, SOFT)]),
+		row([stepper(d.workers, 1, 15, func(v):
+			d.workers = v
+			_changed(), "%d명" % d.workers), P("한 명이 분기에 빵 4,500개를 만들고, 임금은 분기 %s입니다." % man(st.wage), 16, SOFT)])], 4))
+	var max_buy := mini(3, 6 - st.ovens)
+	form.append(col([L("오븐 사기", 22, INK, true),
+		row([stepper(d.buy, 0, max_buy, func(v):
+			d.buy = v
+			_changed(), "+%d대" % d.buy), P("한 대 1,000만 원, 분기에 빵 9,000개. 지금 %d대 (최대 6대)." % st.ovens, 16, SOFT)])], 4))
+	if st.menus < Model.MENU_MAX:
+		form.append(amount_box(i, "rd", "연구개발비 (새 메뉴)", 0, Model.RD_MAX, Model.RD_STEP,
+			[[0, "안 함"], [1500000, "권장: 천천히 150만 원 (2분기)"], [3000000, "권장: 빠르게 300만 원 (1분기)"]]))
+	else:
+		form.append(col([L("연구개발비 (새 메뉴)", 22, INK, true), P("새 메뉴 2개를 모두 만들었습니다.", 17, SOFT)], 4))
+	if Model.year_end(q):
+		var yr := []
+		if not st.branch:
+			yr.append(L("2호점", 22, INK, true))
+			yr.append(seg([[0, "안 연다"], [1, "연다 (1,500만 원, 오븐 1대 포함)"]], d.branch, func(v):
+				d.branch = v
+				_changed()))
+			yr.append(P("새 동네 손님이 생깁니다. 임대료가 분기 100만 원 더 듭니다.", 16, SOFT))
+		var max_div := maxi(0, st.retained) / Model.MILLION
+		yr.append(L("배당 (주인에게 나눠 주기)", 22, INK, true))
+		yr.append(row([stepper(d.div, 0, max_div, func(v):
+			d.div = v
+			_changed(), man(d.div * Model.MILLION)), P("모은 이익 %s 안에서 100만 원 단위로." % man(st.retained), 16, SOFT)]))
+		form.append(card([L("연말 결산 결정", 23, ACCENT, true)] + yr, ACCENT, 6))
+	# 대출
+	var debt: int = st.loan + st.emg
+	var can_borrow := maxi(0, (Model.LOAN_MAX - debt) / Model.MILLION)
+	var can_repay := ceili(float(debt) / Model.MILLION)
+	var loan_l := L(_loan_text(d.loan), 20, INK, true)
+	var loan_items: Array = [row([L("대출", 22, INK, true), spacer(), L("지금 빌린 돈 %s · 한도 5,000만 원" % man(debt), 17, SOFT)])]
+	if can_borrow + can_repay > 0:
+		loan_items.append(row([slider(-can_repay, can_borrow, 1, clampi(d.loan, -can_repay, can_borrow), func(v):
+			d.loan = int(v)
+			loan_l.text = _loan_text(d.loan)
+			Game.save()
+			_refresh_preview(i), 460), loan_l]))
+	form.append(col(loan_items, 4))
+	# 만들 개수
+	var cap: int = pv.cap
+	if d.make > cap:
+		d.make = cap
+	var expect := Model.rint(Model.BASE * cond.season * cond.econ)
+	if choice_ev == "order" and d.choice == 1:
+		expect += Model.ORDER_N
+	var make_l := L(fmt(d.make) + "개", 26, INK, true)
+	make_l.custom_minimum_size.x = 130
+	var make_s := slider(0, cap, 100, d.make, func(v):
+		d.make = int(v)
+		make_l.text = fmt(d.make) + "개"
+		Game.save()
+		_refresh_preview(i), 460)
+	var ovens_now: int = st.ovens + d.buy + (1 if (Model.year_end(q) and d.branch and not st.branch) else 0)
+	form.append(col([row([L("만들 빵 개수", 22, INK, true), spacer(),
+		L("최대 %s개 = 오븐 %d대 × 9,000 과 직원 %d명 × %s 중 작은 쪽" % [fmt(cap), ovens_now, d.workers,
+			fmt(floori(Model.WORKER_CAP * (Model.STRIKE if (st.strike > 0 or (choice_ev == "wage" and d.choice == 2)) else 1.0)))], 16, SOFT)]),
+		row([make_s, make_l]),
+		P("참고: 2,000원에 파는 보통 빵집 한 곳이 이번 계절에 파는 양은 약 %s개입니다%s. 남은 빵은 절반만 냉동 반죽으로 남고 나머지는 버립니다." % [
+			fmt(expect), " (단체 주문 1,500개 포함)" if expect > Model.rint(Model.BASE * cond.season * cond.econ) else ""], 16, SOFT)], 4))
+	preview_box = VBoxContainer.new()
+	form.append(preview_box)
+	var right := card([col(form, 16)])
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	right.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	content.add_child(row([left, right], 18))
+	_refresh_preview(i)
+	if Game.S.fs > 0 and st.hist.size() > 0:
+		bottom.add_child(B("← 장부 다시 보기", func():
+			Game.S.phase = "review"
+			Game.save()
+			render()))
+	bottom.add_child(spacer())
+	bottom.add_child(B("결정 완료 → 다음 차례", func(): _confirm_decision(i), "primary"))
+
+
+## 금액 조절바 + 권장값 단추 + 효과 설명. key: mat, promo, rd
+func amount_box(i: int, key: String, title: String, lo: int, hi: int, step: int, presets: Array) -> VBoxContainer:
+	var d: Dictionary = Game.S.drafts[i]
+	var val_l := L(_amount_text(key, d[key]), 24, INK, true)
+	val_l.custom_minimum_size.x = 150
+	var eff := P(_amount_effect(i, key), 16, SOFT)
+	var s := slider(lo, hi, step, clampi(d[key], lo, hi), func(v):
+		d[key] = int(v)
+		val_l.text = _amount_text(key, d[key])
+		eff.text = _amount_effect(i, key)
+		Game.save()
+		_refresh_preview(i), 460)
+	var btns := []
+	for p in presets:
+		var v: int = p[0]
+		var b := B(p[1], func():
+			d[key] = v
+			_changed())
+		b.custom_minimum_size.y = 38
+		b.add_theme_font_size_override("font_size", 17)
+		if d[key] == v:
+			b.add_theme_stylebox_override("normal", _sb(ACCENT_SOFT, ACCENT, 2))
+		btns.append(b)
+	return col([L(title, 22, INK, true), row([s, val_l]), flow(btns, 6), eff], 4)
+
+
+func _amount_text(key: String, v: int) -> String:
+	if key == "mat":
+		return won(v)
+	return man(v)
+
+
+func _amount_effect(i: int, key: String) -> String:
+	var st: Dictionary = Game.S.g.shops[i]
+	var d: Dictionary = Game.S.drafts[i]
+	if key == "mat":
+		return "손님 인기 ×%.2f (보통 600원이 ×1.00). 싼 재료는 손님이 덜 좋아하고, 비쌀수록 좋아지는 정도가 줄어듭니다." % Model.mat_pop(d.mat)
+	if key == "promo":
+		var lv := Model.promo_level(d.promo)
+		var b: float = Model.BRAND_KEEP * st.b + lv
+		return "이번 분기 홍보 세기 %.1f단계 → 인지도로 손님 인기 ×%.2f (지난 홍보의 60%%가 남은 몫 포함). 많이 쓸수록 효과가 덜 늘어납니다: 한 단계 더 올리려면 돈이 두 배쯤 듭니다. 섬의 빵집들이 모두 인기가 높으면 빵을 찾는 손님도 조금 늘어납니다." % [lv, 1 + Model.BRAND_EFF * b]
+	# 연구개발
+	var saved: int = st.rd
+	if d.rd <= 0:
+		return "개발을 쉽니다. 모은 개발비 %s / 300만 원 (모은 돈은 남아 있습니다)." % man(saved)
+	var n := ceili(float(Model.RD_GOAL - saved) / d.rd)
+	return "개발비가 300만 원 모이면 새 메뉴 결과가 나옵니다 (성공 70%%, 성공하면 인기 ×1.15, 2개까지). 지금 %s 모음 → 이대로면 %d분기 뒤 결과." % [man(saved), n]
+
+
+func _changed() -> void:
+	Game.save()
+	render(true)
+
+
+func _for_preview(d: Dictionary) -> Dictionary:
+	var e := d.duplicate()
+	if e.choice < 0:
+		e.choice = 0
+	return e
+
+
+func _loan_text(n: int) -> String:
+	if n > 0:
+		return "%s 빌리기" % man(n * Model.MILLION)
+	if n < 0:
+		return "%s 갚기" % man(-n * Model.MILLION)
+	return "그대로"
+
+
+## 이번 분기 나갈 돈 미리 보기
+func _refresh_preview(i: int) -> void:
+	if preview_box == null:
+		return
+	for ch in preview_box.get_children():
+		preview_box.remove_child(ch)
+		ch.queue_free()
+	var G: Dictionary = Game.S.g
+	var st: Dictionary = G.shops[i]
+	var q := Game.q_next()
+	var cond := Game.cond_next()
+	var d: Dictionary = Game.S.drafts[i]
+	var pv := Model.prepare(st, _for_preview(d), cond, G.gid, q, i)
+	var wage: int = st.wage
+	if "wage" in cond.events and pv.choice == 1:
+		wage = Model.rint(st.wage * Model.WAGE_UP)
+	var m: int = Model.rint(pv.mat * cond.flour) + (Model.ECO_COST if pv.eco else 0)
+	var material: int = pv.make * m
+	var wages: int = pv.workers * wage + maxi(0, st.workers - pv.workers) * st.wage / 2
+	var branch: bool = st.branch or pv.branch == 1
+	var rent: int = Model.RENT + (Model.BRANCH_RENT if branch else 0)
+	var promo: int = pv.promo
+	var dev: int = pv.rd
+	var interest: int = st.loan * cond.rate / 100 + st.emg * Model.EMG_RATE / 100
+	var capex: int = pv.buy * Model.OVEN_PRICE + pv.branch * Model.BRANCH_PRICE
+	var borrow: int = pv.loan * Model.MILLION if pv.loan > 0 else 0
+	var repay: int = mini(-pv.loan * Model.MILLION, st.loan + st.emg) if pv.loan < 0 else 0
+	var div: int = pv.div * Model.MILLION
+	var ovens: int = st.ovens + pv.buy + pv.branch
+	var br := 1 if branch else 0
+	var dep: int = mini(st.book + capex, (ovens - br) * Model.OVEN_DEP + br * Model.BRANCH_DEP)
+	var before: int = st.cash + st.ar + borrow - repay - div - material - wages - rent - promo - dev - interest - capex
+	var cost: int = material + wages + rent + promo + dev + interest + dep
+	var be := ceili(float(cost) / pv.price)
+	var lines := [
+		["빵 재료비", "%s개 × %s" % [fmt(pv.make), won(m)], material],
+		["인건비", "%d명" % pv.workers, wages], ["임대료", "", rent], ["홍보비", "", promo], ["연구개발비", "", dev],
+		["이자", "", interest], ["오븐·2호점 사기", "", capex], ["대출 갚기 / 배당", "", repay + div],
+	]
+	var rows := []
+	for ln in lines:
+		if ln[2] != 0:
+			rows.append([ln[0], L(ln[1], 17, SOFT), "−" + man(ln[2])])
+	if borrow > 0:
+		rows.append(["대출 받기", "", "+" + man(borrow)])
+	if st.ar > 0:
+		rows.append(["지난 분기 외상 받기", "", "+" + man(st.ar)])
+	var items: Array = [L("이번 분기 돈 계획 (빵을 팔기 전)", 21, INK, true), table(["", "", ""], rows, [2]),
+		row([L("빵을 팔기 전 현금", 21, INK, true), spacer(), L(man(before), 24, GOOD if before >= 0 else BAD, true)])]
+	if before < 0:
+		items.append(P("팔기 전에 현금이 모자랍니다. 빵이 충분히 팔리지 않으면 은행이 긴급 대출(분기 이자 6%)을 해 줍니다.", 17, BAD))
+	items.append(P("비용을 모두 되찾으려면(이익 0) 약 %s개를 %s에 팔아야 합니다. (감가상각 %s 포함, 세금 제외)" % [fmt(be), won(pv.price), man(dep)], 17, SOFT))
+	if be > pv.make:
+		items.append(P("만들기로 한 %s개를 다 팔아도 이번 분기는 손해입니다. 값, 만들 개수, 비용을 다시 살펴보세요." % fmt(pv.make), 17, BAD))
+	preview_box.add_child(card(items, LINE, 6))
+
+
+func _confirm_decision(i: int) -> void:
+	var G: Dictionary = Game.S.g
+	var d: Dictionary = Game.S.drafts[i]
+	if d.choice < 0:
+		ask("이번 분기 선택 사건에 아직 답하지 않았습니다. 위쪽 사건 카드에서 예 또는 아니오를 골라 주세요.", "확인", func(): pass)
+		return
+	var st: Dictionary = G.shops[i]
+	var pv := Model.prepare(st, d, Game.cond_next(), G.gid, Game.q_next(), i)
+	var parts := ["가격 %s" % won(pv.price), "만들기 %s개" % fmt(pv.make),
+		"홍보비 %s" % man(pv.promo), "재료비 한 개 %s" % won(pv.mat), "직원 %d명" % pv.workers]
+	if pv.buy > 0:
+		parts.append("오븐 +%d대" % pv.buy)
+	if pv.loan != 0:
+		parts.append(_loan_text(pv.loan))
+	if pv.rd > 0:
+		parts.append("연구개발비 %s" % man(pv.rd))
+	if pv.branch:
+		parts.append("2호점")
+	if pv.div > 0:
+		parts.append("배당 " + man(pv.div * Model.MILLION))
+	for e in Game.cond_next().events:
+		if e in Model.CHOICE:
+			parts.append(EV[e].t + ": " + (EV[e].yes if d.choice == 1 else EV[e].no))
+	ask("%s의 결정\n\n%s\n\n이대로 정할까요? 다음 팀 차례로 넘어갑니다." % [shop_name(i), "\n".join(parts)], "결정 완료", func():
+		Game.finish_team()
+		render())
+
+
+# =================================================================== 교사 턴: 시뮬레이션 전
+func _ready_screen() -> void:
+	var G: Dictionary = Game.S.g
+	var cc := CenterContainer.new()
+	cc.custom_minimum_size.y = 620
+	var items: Array = [L("모든 팀이 정했습니다", 48, INK, true), L("교사 턴 · %s" % q_long(Game.q_next()), 24, SOFT), gap(6)]
+	for i in Game.S.order:
+		items.append(row([L("✓", 26, GOOD, true), shop_label(i, 24)], 10))
+	items.append(gap(10))
+	items.append(B("분기 진행 ▶", func():
+		Game.play()
+		reveal = false
+		render(), "big"))
+	var v := col(items, 10)
+	cc.add_child(v)
+	content.add_child(cc)
+	bottom.add_child(B("← 마지막 팀 결정 고치기", func():
+		Game.S.turn = G.teams - 1
+		Game.S.phase = "handoff"
+		Game.save()
+		render()))
+
+
+# =================================================================== 교사 턴: 결과
+func _results() -> void:
+	var G: Dictionary = Game.S.g
+	var lg: Dictionary = G.log[G.log.size() - 1]
+	var q: int = lg.q
+	content.add_child(row([L("결과 · " + q_long(q), 40, INK, true), badge("교사 턴", INK), spacer()]
+		+ ([_hide_toggle()] if can_hide() else [])))
+	if hid("money"):
+		content.add_child(P(hidden_note(), 17, SOFT))
+	# 지표
+	var sold_sum := 0
+	for s in lg.sold:
+		sold_sum += s
+	var best_sold := 0
+	var best_net := 0
+	for i in G.shops.size():
+		if G.shops[i].hist[-1].sold > G.shops[best_sold].hist[-1].sold:
+			best_sold = i
+		if G.shops[i].hist[-1].income.net > G.shops[best_net].hist[-1].income.net:
+			best_net = i
+	var prev_avg := ""
+	if G.log.size() > 1:
+		var diff: int = lg.avg - G.log[G.log.size() - 2].avg
+		prev_avg = "지난 분기보다 %s%s" % ["+" if diff > 0 else "", won(diff)] if diff != 0 else "지난 분기와 같음"
+	var lost: int = maxi(0, lg.total - sold_sum)
+	var kpis := [kpi("섬 전체 손님", fmt(lg.total) + "명", "빵을 산 손님 %s명" % fmt(sold_sum)),
+		kpi("섬 평균 빵값", won(lg.avg), prev_avg)]
+	if hid("sales"):
+		kpis.append(kpi("빵이 없어 못 산 손님", fmt(lost) + "명", "빵이 모자란 가게에서 돌아간 손님"))
+	else:
+		kpis.append(kpi("가장 많이 판 곳", shop_name(best_sold), "%s개" % fmt(G.shops[best_sold].hist[-1].sold), shop_col(best_sold)))
+	if not hid("money"):
+		kpis.append(kpi("이번 분기 가장 많이 번 곳", shop_name(best_net), man(G.shops[best_net].hist[-1].income.net), shop_col(best_net)))
+	content.add_child(row(kpis, 10))
+	# 사건 결과 (빵집 형편이 드러나는 소식은 숫자를 가릴 때 뺀다)
+	var notes := _result_notes(lg, hid("money"))
+	if notes.size() > 0:
+		var ps := []
+		for n in notes:
+			ps.append(P("· " + n, 19, INK))
+		content.add_child(card([L("이번 분기에 생긴 일", 22, INK, true)] + ps, ACCENT, 4))
+	# 손님 나누기
+	var share_rows := []
+	var shops_n: int = G.shops.size()
+	var names := []
+	if hid("sales"):
+		names.append([shops_n, "섬의 빵집들이 판 빵 (모두 합쳐서)", sold_sum])
+	else:
+		for i in lg.sold.size():
+			names.append([i, shop_name(i) if i < shops_n else "프랜차이즈", lg.sold[i]])
+	for it in names:
+		share_rows.append([row([swatch(shop_col(it[0])), L(it[1], 20)], 8), hbar(float(it[2]) / maxf(1.0, lg.total), shop_col(it[0]), 520),
+			"%s명 (%.0f%%)" % [fmt(it[2]), 100.0 * it[2] / maxf(1.0, lg.total)]])
+	share_rows.append([row([swatch(LINE), L("빵이 없어 못 산 손님", 20, SOFT)], 8), hbar(float(lost) / maxf(1.0, lg.total), Color("cfc4b5"), 520),
+		"%s명 (%.0f%%)" % [fmt(lost), 100.0 * lost / maxf(1.0, lg.total)]])
+	content.add_child(card([L("섬 손님은 어디로 갔나" if hid("sales") else "누가 섬 손님을 가져갔나", 22, INK, true),
+		table(["", "", ""], share_rows, [2])]))
+	# 빵집 비교 (가린 칸은 빼고)
+	var maxn := 1.0
+	var maxc := 1.0
+	for s in G.shops:
+		maxn = maxf(maxn, absf(s.hist[-1].income.net))
+		maxc = maxf(maxc, absf(s.cum_net))
+	var hs := hid("sales")
+	var hm := hid("money")
+	var cols := [
+		["빵집", false, false, func(i): return shop_label(i)],
+		["가격", hid("price"), true, func(i): return won(G.shops[i].hist[-1].price)],
+		["만든 빵", hs, true, func(i): return fmt(G.shops[i].hist[-1].make)],
+		["판 빵", hs, true, func(i): return fmt(G.shops[i].hist[-1].sold)],
+		["남은 빵", hs, true, func(i): return fmt(maxi(0, G.shops[i].hist[-1].make + G.shops[i].hist[-1].x.inv0 - G.shops[i].hist[-1].sold - G.shops[i].hist[-1].order))],
+		["매출", hm, true, func(i): return man(G.shops[i].hist[-1].income.revenue)],
+		["", hm, false, func(i): return dbar(G.shops[i].hist[-1].income.net, maxn, 140)],
+		["순이익", hm, true, func(i): return man(G.shops[i].hist[-1].income.net)],
+		["", hm, false, func(i): return dbar(G.shops[i].cum_net, maxc, 140)],
+		["누적 순이익", hm, true, func(i): return man(G.shops[i].cum_net)],
+		["현금", hid("cash"), true, func(i): return man(G.shops[i].cash)],
+		["빌린 돈", hid("loan"), true, func(i): return man(G.shops[i].loan + G.shops[i].emg)],
+	]
+	if not hid("price"):
+		content.add_child(card([L("빵집 가격" if hs else "빵집 비교", 22, INK, true), ctable(cols, G.shops.size())]))
+	bottom.add_child(B("↶ 이 분기 되돌리기", func():
+		ask("%s 진행을 되돌릴까요? 팀들의 결정은 남아 있고, 고친 뒤 다시 진행할 수 있습니다." % q_name(q), "되돌리기", func():
+			Game.undo()
+			render())))
+	bottom.add_child(spacer())
+	var last: bool = G.q >= G.length
+	bottom.add_child(B("최종 결과 ▶" if last else "다음 분기 ▶", func():
+		Game.next_quarter()
+		reveal = false
+		render(), "primary"))
+
+
+func _result_notes(lg: Dictionary, private := false) -> Array:
+	var G: Dictionary = Game.S.g
+	var out := []
+	var cond: Dictionary = lg.cond
+	# 담합은 몰래 하는 약속이라, 숫자를 가릴 때는 누가 응했는지 알리지 않는다 (들켰을 때만 알림)
+	if "cartel" in cond.events and not private:
+		var ms := []
+		for i in lg.members:
+			ms.append(shop_name(i))
+		if lg.formed:
+			out.append("%s이(가) 값을 같이 올리자는 약속(담합)을 했습니다. 다음 두 분기 동안 2,800원 이상만 받습니다." % ", ".join(ms))
+		elif ms.size() == 1:
+			out.append("담합 제안에 %s만 응해서 약속이 되지 않았습니다." % ms[0])
+		else:
+			out.append("모든 팀이 담합 제안을 거절했습니다.")
+	if lg.caught:
+		var fs := []
+		for i in lg.fined:
+			fs.append(shop_name(i))
+		out.append("담합이 들켰습니다! %s이(가) 벌금 500만 원을 내고 4분기 동안 나쁜 소문이 납니다." % ", ".join(fs))
+	for i in G.shops.size():
+		var r: Dictionary = G.shops[i].hist[-1]
+		if r.x.menu_result == 1:
+			out.append("%s의 새 메뉴 개발이 성공했습니다 (인기 1.15배)." % shop_name(i))
+		elif r.x.menu_result == 2:
+			out.append("%s의 새 메뉴 개발이 실패했습니다." % shop_name(i))
+		if private:
+			if r.x.branch:
+				out.append("%s이(가) 2호점을 열었습니다." % shop_name(i))
+			continue
+		if r.x.emg > 0:
+			out.append("%s의 현금이 모자라 은행이 긴급 대출 %s을 했습니다 (분기 이자 6%%)." % [shop_name(i), man(r.x.emg)])
+		if r.x.order_short > 0:
+			out.append("%s이(가) 단체 주문 빵 %s개를 못 보내 위약금을 냈습니다." % [shop_name(i), fmt(r.x.order_short)])
+		if r.x.branch:
+			out.append("%s이(가) 2호점을 열었습니다." % shop_name(i))
+		if r.x.div > 0:
+			out.append("%s이(가) 주인에게 배당 %s을 했습니다." % [shop_name(i), man(r.x.div * Model.MILLION)])
+	if "wage" in cond.events:
+		for i in G.teams:
+			if G.shops[i].hist[-1].x.choice == 2:
+				out.append("%s은(는) 임금 인상을 거절해서 직원들이 덜 만들고 있습니다." % shop_name(i))
+	return out
+
+
+# =================================================================== 최종 결과
+func _final() -> void:
+	var G: Dictionary = Game.S.g
+	var idx := range(G.shops.size())
+	idx.sort_custom(func(a, b): return G.shops[a].cum_net > G.shops[b].cum_net)
+	content.add_child(row([L("최종 결과", 44, INK, true), L("판 %d · %d분기 (%d년)" % [G.gid, G.length, G.length / 4], 24, SOFT)], 16))
+	var maxc := 1.0
+	for s in G.shops:
+		maxc = maxf(maxc, absf(s.cum_net))
+	var rows := []
+	var rank := 0
+	for i in idx:
+		var s: Dictionary = G.shops[i]
+		rank += 1
+		var sc := ""
+		if i < G.teams and Game.S.fs > 0:
+			var p := Game.practice_score(i)
+			sc = "%d / %d칸" % [p[0], p[1]] if p[1] > 0 else "-"
+		rows.append([L("%d등" % rank, 24, ACCENT if rank == 1 else INK, true), shop_label(i, 22), dbar(s.cum_net, maxc, 220),
+			man(s.cum_net), man(s.cum_div), man(Model.CAPITAL + s.retained), man(s.cash), man(s.loan + s.emg)]
+			+ ([sc] if Game.S.fs > 0 else []))
+	var head := ["", "빵집", "", "누적 순이익", "배당 합계", "우리 돈 (자본)", "현금", "빌린 돈"] + (["장부 실습"] if Game.S.fs > 0 else [])
+	content.add_child(card([L("누적 순이익 순위", 24, INK, true), table(head, rows, [3, 4, 5, 6, 7, 8])]))
+	var series := []
+	for i in G.shops.size():
+		var vals := []
+		var acc := 0
+		for r in G.shops[i].hist:
+			acc += r.income.net
+			vals.append(acc)
+		series.append({"name": shop_name(i), "color": shop_col(i), "vals": vals})
+	var ch := LineChart.new()
+	ch.series = series
+	ch.custom_minimum_size = Vector2(0, 360)
+	ch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var lg := []
+	for s in series:
+		lg.append(row([swatch(s.color), L(s.name, 18)], 6))
+	content.add_child(card([L("분기마다 쌓인 순이익", 24, INK, true), ch, flow(lg, 16)]))
+	content.add_child(card([L("함께 생각해 보기", 24, INK, true),
+		P("· 1등 빵집은 무엇이 달랐나요? 가격, 홍보, 만든 양, 투자 중에서 찾아보세요.", 20),
+		P("· 현금이 많은 빵집과 이익이 많은 빵집은 같았나요? 왜 다를 수 있을까요?", 20),
+		P("· 빌린 돈으로 오븐이나 2호점을 산 빵집은 그만큼 더 벌었나요?", 20)], ACCENT, 6))
+	bottom.add_child(spacer())
+	bottom.add_child(B("처음 화면으로", func(): go("title")))
+	bottom.add_child(B("새 게임 만들기", func():
+		_reset_setup()
+		go("setup"), "primary"))
+
+
+## 꺾은선 그래프 (분기별 누적 순이익)
+class LineChart extends Control:
+	var series: Array = []
+
+	func _draw() -> void:
+		var f := get_theme_default_font()
+		var W := size.x
+		var H := size.y
+		var Lm := 110.0
+		var Rm := 20.0
+		var Tm := 14.0
+		var Bm := 34.0
+		var n := 0
+		var lo := 0.0
+		var hi := 0.0
+		for s in series:
+			n = maxi(n, s.vals.size())
+			for v in s.vals:
+				lo = minf(lo, v)
+				hi = maxf(hi, v)
+		if n == 0:
+			return
+		if hi == lo:
+			hi += 1
+		var raw := (hi - lo) / 4.0
+		var mag := pow(10.0, floor(log(raw) / log(10.0)))
+		var stp := mag
+		for m in [1.0, 2.0, 5.0, 10.0]:
+			if m * mag >= raw:
+				stp = m * mag
+				break
+		lo = floor(lo / stp) * stp
+		hi = ceil(hi / stp) * stp
+		var X := func(i: int) -> float: return Lm + (0.0 if n <= 1 else (W - Lm - Rm) * i / (n - 1))
+		var Y := func(v: float) -> float: return Tm + (H - Tm - Bm) * (1.0 - (v - lo) / (hi - lo))
+		var v := lo
+		while v <= hi + stp / 2:
+			var y: float = Y.call(v)
+			draw_line(Vector2(Lm, y), Vector2(W - Rm, y), Color("eee4d6"), 1.0)
+			var t: String = (str(roundi(v / 10000.0)) + "만") if v != 0 else "0"
+			draw_string(f, Vector2(4, y + 6), t, HORIZONTAL_ALIGNMENT_RIGHT, Lm - 12, 16, Color("6b5e55"))
+			v += stp
+		draw_line(Vector2(Lm, Y.call(0.0)), Vector2(W - Rm, Y.call(0.0)), Color("6b5e55"), 1.5)
+		for i in n:
+			draw_string(f, Vector2(X.call(i) - 20, H - 8), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 40, 16, Color("6b5e55"))
+		for s in series:
+			var pts := PackedVector2Array()
+			for i in s.vals.size():
+				pts.append(Vector2(X.call(i), Y.call(s.vals[i])))
+			if pts.size() > 1:
+				draw_polyline(pts, s.color, 3.0, true)
+			for p in pts:
+				draw_circle(p, 4.5, s.color)
+
+
+# =================================================================== 화면 찍기 (확인용)
+## Godot --path . -- --shots=폴더 : 정해진 결정으로 한 판을 진행하며 화면을 PNG 로 저장하고 끝냅니다.
+func _shot(fname: String) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(shots_dir.path_join(fname + ".png"))
+	if ("--stop=" + fname) in OS.get_cmdline_user_args():
+		get_tree().quit()
+		await get_tree().create_timer(10).timeout
+
+
+func _run_shots() -> void:
+	DirAccess.make_dir_recursive_absolute(shots_dir)
+	get_window().size = Vector2i(1600, 900)
+	await get_tree().process_frame
+	render()
+	await _shot("00_title")
+	setup = {"gid": 9, "length": 8, "teams": 4, "computer": 1, "fs": 1, "board": 1, "mask": Model.ALL_EVENTS,
+		"names": Game.TEAM_NAMES.duplicate()}
+	go("setup")
+	await _shot("01_setup")
+	Game.new_game(9, 8, 4, 1, Model.ALL_EVENTS, 1, ["바다빵집", "햇살빵집", "등대빵집", "갈매기빵집"])
+	go("game")
+	await _shot("02_brief")
+	var plans := [[2000, 0, 0], [2100, 1, 0], [1800, 0, 0], [2300, 1, 1]]   # 가격, 홍보, 재료
+	var shot_q := {1: true, 2: true, 5: true}
+	while Game.S.phase != "final":
+		var q := Game.q_next()
+		Game.begin_turns()
+		render()
+		if q == 1:
+			await _shot("03_handoff")
+		for t in Game.S.order.size():
+			var i := Game.team_of_turn()
+			Game.start_team()
+			if Game.S.phase == "review":
+				var P_ := Game.practice(i)
+				var rec: Dictionary = Game.S.g.shops[i].hist[-1]
+				for k in Game.blanks():
+					P_.vals[k] = str(Game.rec_val(rec, k)) if (t % 2 == 0 or k != "i.net") else "123"
+				if t == 0 and q == 2:
+					render()
+					await _shot("06_review")
+					P_.tries = 1
+					P_.right = Game.blanks().size()
+					render()
+				Game.to_decide()
+			var d: Dictionary = Game.S.drafts[i]
+			var cond := Game.cond_next()
+			d.price = plans[i][0]
+			d.promo = [0, 800000, 1800000][plans[i][1]]
+			d.mat = [600, 800][plans[i][2]]
+			d.make = Model.rint(Model.BASE * cond.season * cond.econ * 1.1) / 100 * 100
+			if d.choice < 0:
+				d.choice = 1 if i % 2 == 0 else 2
+			if i == 2 and q >= 2:
+				d.rd = 1500000
+				d.promo = 3500000
+			if q == 2 and i == 3:
+				d.buy = 1
+				d.workers = 3
+				d.loan = 10
+			if Model.year_end(q) and i == 0:
+				d.div = 2
+			if t == 0 and shot_q.has(q):
+				render()
+				await _shot("04_decide_q%d" % q)
+				scroll.scroll_vertical = 100000
+				await _shot("04_decide_q%d_b" % q)
+			Game.finish_team()
+		render()
+		if q == 1:
+			await _shot("05_ready")
+		Game.play()
+		reveal = q == 2
+		render()
+		if shot_q.has(q):
+			await _shot("07_results_q%d" % q)
+		Game.next_quarter()
+		if q == 4:
+			render()
+			await _shot("08_brief_q5")
+	render()
+	await _shot("09_final")
+	reveal = true
+	go("title")
+	await get_tree().process_frame
+	get_tree().quit()

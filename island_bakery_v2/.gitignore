@@ -1,0 +1,4 @@
+# Godot 가 만드는 캐시와 내보낸 실행 파일
+.godot/
+build/
+*.tmp
