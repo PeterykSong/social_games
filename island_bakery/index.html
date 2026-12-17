@@ -9,7 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#18212b,#e8eef4);--soft:light-dark(#5b6773,#9fb0c0);--line:light-dark(#dfe5ea,#26323e);--panel:light-dark(#f3f6f8,#16212c);--accent:#ff7a1a;
---t0:#e8590c;--t1:#1c7ed6;--t2:#2f9e44;--t3:#ae3ec9;--t4:#d6a100;--c0:#868e96;--c1:#5c7cfa;--fr:#c92a2a;--good:#11825a;--bad:#c0392b}
+--t0:#e8590c;--t1:#1c7ed6;--t2:#2f9e44;--t3:#ae3ec9;--t4:#d6a100;--c0:#868e96;--c1:#5c7cfa;--fr:#c92a2a;--good:#11825a;--bad:#c0392b;
+/* 계기판 막대 색: 막대마다 이웃한 색끼리 색각 이상 시뮬레이션 검사(ΔE ≥ 8)를 통과한 조합. 값과 이름은 늘 글자로도 보인다 */
+--a0:light-dark(#257de0,#338ced);--a1:light-dark(#00b894,#00a888);--a2:light-dark(#f2a600,#d28e05);--a3:light-dark(#ee7fac,#e24d8b);
+--l0:light-dark(#f47230,#e76624);--l1:light-dark(#6a4ce2,#9887ef);--l2:light-dark(#008a17,#0aac23);
+--k0:light-dark(#257de0,#338ced);--k1:light-dark(#f47230,#e76624);--k2:light-dark(#00b894,#00a888);--k3:light-dark(#f2a600,#d28e05);--k4:light-dark(#ee7fac,#e24d8b);--rev:light-dark(#5b6773,#9fb0c0)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,h4{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;letter-spacing:0}
@@ -140,6 +144,43 @@ section.sec > p.lead{margin:0 0 12px;color:var(--soft);max-width:70ch}
 .qhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin:4px 0 8px}
 .qhead .big{font-size:36px}
 footer{padding:20px 0 40px;color:var(--soft);font-size:13.5px}
+/* 계기판 */
+.dash{background:var(--panel);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.dash > summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dash > summary::-webkit-details-marker{display:none}
+.dash > summary h3{margin:0;font-size:22px}
+.dash > summary::after{content:"접기 ▴";margin-left:auto;font-size:13px;color:var(--soft)}
+.dash:not([open]) > summary::after{content:"펼치기 ▾"}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:10px 0}
+.kpi{background:var(--bg);border-radius:12px;padding:8px 12px}
+.kpi .l{font-size:13px;color:var(--soft);display:block}
+.kpi .v{font:400 25px/1.2 Jua,"Noto Sans KR",sans-serif;display:block}
+.kpi .s{font-size:12.5px;color:var(--soft);display:block}
+.kpi .up{color:var(--good);font-weight:700}.kpi .dn{color:var(--bad);font-weight:700}
+.dgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.viz{background:var(--bg);border-radius:12px;padding:10px 12px}
+.viz h4{margin:0 0 2px;font-size:17px}
+.viz .cap{font-size:13px;color:var(--soft);margin:0 0 6px}
+.sbrow{display:grid;grid-template-columns:5.6em 1fr 5.4em;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.sbrow > b{text-align:right;font-weight:700}
+.sbtrack{height:26px}
+.sbar{display:flex;gap:2px;height:100%;min-width:2px}
+.sbar i{display:block;height:100%;background:var(--c);min-width:3px}
+.sbar i:first-child{border-radius:4px 0 0 4px}.sbar i:last-child{border-radius:0 4px 4px 0}.sbar i:only-child{border-radius:4px}
+.slg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;margin:2px 0 4px}
+.slg span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);margin-right:5px;vertical-align:-1px}
+.slg b{font-weight:700}
+.eqn{font-size:14px;margin:6px 0 0}
+.btab td.bar{width:16%;min-width:110px}
+.btab td:first-child{min-width:7.5em;white-space:nowrap}
+.hb{display:flex;align-items:center;gap:6px}
+.hb i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--c);min-width:2px}
+.db{display:grid;grid-template-columns:1fr 1fr;align-items:center;height:18px;position:relative}
+.db::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--soft)}
+.db .neg{display:flex;justify-content:flex-end}.db .pos{display:flex}
+.db i{display:block;height:14px;background:var(--c)}
+.db .neg i{border-radius:4px 0 0 4px}.db .pos i{border-radius:0 4px 4px 0}
+.mkticks{display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft);margin:-2px 0 0}
 @media(max-width:520px){.sl{grid-template-columns:1fr auto}.sl input{grid-column:1/-1;order:3}.field{grid-template-columns:1fr}.big,.qhead .big{font-size:28px}.code{font-size:22px}.fs .bs{grid-template-columns:1fr}}
 @media print{header.top,.modebar,#about,footer,.noprint{display:none!important}.box{break-inside:avoid}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -522,7 +563,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('ko-KR');
 const won=n=>fmt(n)+'원';
-const man=n=>{const v=n/10000;return (v<0?'−':'')+Math.abs(v).toLocaleString('ko-KR',{maximumFractionDigits:Math.abs(v)<100?1:0})+'만 원'};
+const man=n=>{if(!n)return '0원';const v=n/10000;return (v<0?'−':'')+Math.abs(v).toLocaleString('ko-KR',{maximumFractionDigits:Math.abs(v)<100?1:0})+'만 원'};
 const pct=x=>(x*100).toLocaleString('ko-KR',{maximumFractionDigits:1})+'%';
 const parseNum=s=>{const t=String(s).replace(/[−–]/g,'-').replace(/[,\s원]/g,'');return /^-?\d+$/.test(t)?parseInt(t,10):NaN};
 const SEASON_NAME=['1~3월','4~6월','7~9월','10~12월'];
@@ -650,6 +691,38 @@ function ledger(rec){
   if(x.menuDone===false)L.push('새 메뉴 개발이 실패했다.');
   return `<ol class="ledger">${L.map(l=>`<li>${l}</li>`).join('')}</ol>`;
 }
+/* 계기판 부품: 숫자 칸, 쌓은 막대, 재무상태표 막대, 매출·비용 막대, 표 속 막대 */
+const kpi=(l,v,s='',cls='')=>`<div class="kpi"><span class="l">${l}</span><span class="v ${cls}">${v}</span>${s?`<span class="s">${s}</span>`:''}</div>`;
+const delta=(now,prev,unit=man)=>prev==null?'':now>=prev?`<span class="up">▲ ${unit(now-prev)}</span> 지난 분기보다`:`<span class="dn">▼ ${unit(prev-now)}</span> 지난 분기보다`;
+function stackRow(label,segs,scale,unit=man){
+  const tot=sum(segs.map(s=>Math.max(0,s.v)));
+  return `<div class="sbrow"><span>${label}</span><div class="sbtrack"><div class="sbar" style="width:${scale>0?Math.max(.5,100*tot/scale):0}%">${segs.filter(s=>s.v>0).map(s=>`<i style="--c:${s.c};flex:${s.v}" title="${esc(s.label)} ${won(s.v)}"></i>`).join('')}</div></div><b>${unit(tot)}</b></div>`;
+}
+const swatches=segs=>`<div class="slg">${segs.map(s=>`<span style="--c:${s.c}">${esc(s.label)} <b>${man(s.v)}</b></span>`).join('')}</div>`;
+const startBalance=()=>({cash:START_CASH,ar:0,inv:0,equip:OVEN_PRICE,assets:CAPITAL,loan:0,capital:CAPITAL,retained:0,equity:CAPITAL});
+function balanceViz(bal,title,cap){
+  const A=[{label:'현금',v:bal.cash,c:'var(--a0)'},{label:'받을 돈',v:bal.ar,c:'var(--a1)'},{label:'재고',v:bal.inv,c:'var(--a2)'},{label:'설비(오븐·2호점)',v:bal.equip,c:'var(--a3)'}];
+  const own=bal.capital+bal.retained;
+  const C=bal.retained>=0?[{label:'빌린 돈',v:bal.loan,c:'var(--l0)'},{label:'자본금',v:bal.capital,c:'var(--l1)'},{label:'모은 이익',v:bal.retained,c:'var(--l2)'}]
+    :[{label:'빌린 돈',v:bal.loan,c:'var(--l0)'},{label:'자본금 − 쌓인 손실',v:Math.max(0,own),c:'var(--l1)'}];
+  const scale=Math.max(bal.assets,sum(C.map(s=>Math.max(0,s.v))),1);
+  return `<div class="viz"><h4>${title}</h4><p class="cap">${cap||'위 막대(가진 것)와 아래 막대(어디서 온 돈)는 언제나 길이가 같습니다.'}</p>
+    ${stackRow('가진 것',A,scale)}${swatches(A.filter(s=>s.v))}
+    ${stackRow('어디서 왔나',C,scale)}${swatches(C.filter(s=>s.v))}
+    ${bal.retained<0?`<p class="eqn">지금까지 손실 <b>${man(-bal.retained)}</b>만큼 우리 돈(자본)이 줄었습니다.${own<0?' 빚이 가진 것보다 많습니다!':''}</p>`:''}
+    <p class="eqn">빚 비율 <b>${own>0?pct(bal.loan/own):'-'}</b> (빌린 돈 ÷ 우리 돈 ${man(own)})</p></div>`;
+}
+function incomeViz(inc,title){
+  const K=[{label:'재료비(팔린 빵·버린 빵)',v:inc.cogs+inc.waste,c:'var(--k0)'},{label:'인건비',v:inc.wages,c:'var(--k1)'},{label:'임대료·감가상각',v:inc.rent+inc.dep,c:'var(--k2)'},
+    {label:'홍보·개발',v:inc.promo+inc.dev,c:'var(--k3)'},{label:'이자·벌금·세금',v:inc.interest+inc.fine+inc.tax,c:'var(--k4)'}];
+  const cost=sum(K.map(s=>s.v)),scale=Math.max(inc.revenue,cost,1);
+  return `<div class="viz"><h4>${title}</h4><p class="cap">들어온 매출과 쓴 비용을 같은 길이 단위로 놓았습니다. 매출이 더 길면 이익, 비용이 더 길면 손실입니다.</p>
+    ${stackRow('매출',[{label:'매출',v:inc.revenue,c:'var(--rev)'}],scale)}
+    ${stackRow('비용',K,scale)}${swatches(K.filter(s=>s.v))}
+    <p class="eqn">순이익 = 매출 − 비용 = <b class="${inc.net<0?'warn':'good'}">${inc.net<0?'손실 ':''}${man(inc.net)}</b></p></div>`;
+}
+const hbar=(v,max,c,lab)=>`<div class="hb"><i style="--c:${c};width:${max>0?Math.max(1,70*Math.max(0,v)/max):0}%"></i><span>${lab}</span></div>`;
+const dbar=(v,maxAbs,c)=>{const w=maxAbs>0?Math.min(100,100*Math.abs(v)/maxAbs):0;return `<div class="db" title="${man(v)}"><div class="neg">${v<0?`<i style="--c:${c};width:${w}%"></i>`:''}</div><div class="pos">${v>0?`<i style="--c:${c};width:${w}%"></i>`:''}</div></div>`};
 function annualRec(recs,y){
   const qs=recs.slice(4*(y-1),4*y);if(qs.length<4)return null;
   const inc={};for(const [k] of LINES.i)inc[k]=sum(qs.map(r=>r.income[k]));
@@ -761,8 +834,36 @@ function teacherCollect(){
 function teacherBoard(){
   const {g}=books();
   const rows=g.shops.map((s,i)=>({i,s,cum:s.cum_net})).sort((a,b)=>b.cum-a.cum);
-  return `<div class="box"><h3>지금까지 순위 <span class="note">누적 순이익</span></h3><div class="tblwrap"><table class="t"><thead><tr><th>빵집</th><th>누적 순이익</th><th>현금</th></tr></thead><tbody>
-    ${rows.map((r,k)=>`<tr><td>${k+1}. <span class="tm" style="--c:${shopCol(G,r.i)}">${esc(shopName(r.i))}</span></td><td>${man(r.cum)}</td><td>${man(r.s.cash)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  const mx=Math.max(1,...rows.map(r=>Math.abs(r.cum)));
+  return `<div class="box"><h3>지금까지 순위 <span class="note">누적 순이익 · 가운데 선이 0</span></h3><div class="tblwrap"><table class="t btab"><thead><tr><th>빵집</th><th>누적 순이익</th><th></th><th>현금</th><th>빌린 돈</th></tr></thead><tbody>
+    ${rows.map((r,k)=>`<tr><td>${k+1}. <span class="tm" style="--c:${shopCol(G,r.i)}">${esc(shopName(r.i))}</span></td><td class="bar">${G.hide?'':dbar(r.cum,mx,shopCol(G,r.i))}</td><td>${G.hide?'?':man(r.cum)}</td><td>${G.hide?'?':man(r.s.cash)}</td><td>${G.hide?'?':man(r.s.loan+r.s.emg)}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function teacherDash(q){
+  const {g}=books(),lg=g.log[q-1],total=lg.total,soldAll=sum(lg.sold)+(lg.franchise||0);
+  const rows=g.shops.map((s,i)=>({i,s,r:s.hist[q-1]}));
+  const H=G.hide,mxSold=Math.max(1,...rows.map(x=>x.r.sold)),mxNet=Math.max(1,...rows.map(x=>Math.abs(x.r.income.net))),mxCum=Math.max(1,...rows.map(x=>Math.abs(x.s.cum_net)));
+  const bestQ=[...rows].sort((a,b)=>b.r.income.net-a.r.income.net)[0],bestC=[...rows].sort((a,b)=>b.s.cum_net-a.s.cum_net)[0];
+  const lost=Math.max(0,total-soldAll);
+  const S=[...rows.map(x=>({label:shopName(x.i),v:x.r.sold,c:shopCol(G,x.i)})),...(lg.franchise?[{label:'대형 프랜차이즈',v:lg.franchise,c:'var(--fr)'}]:[]),{label:'빵이 없어 못 산 손님',v:lost,c:'var(--line)'}];
+  const prevAvg=q>1?g.log[q-2].avg:null;
+  return `<section class="dash"><div class="row" style="justify-content:space-between"><h3 style="margin:0;font-size:22px">섬 시장 계기판 <span class="note">${qName(q)}</span></h3>
+      <label class="chk noprint"><input type="checkbox" data-hide ${H?'checked':''}>순이익과 현금 가리기</label></div>
+    <div class="kpis">
+      ${kpi('섬 전체 손님',fmt(total)+'개',`팔린 빵 ${fmt(soldAll)}개${lost?` · 못 산 손님 ${fmt(lost)}개`:''}`)}
+      ${kpi('섬 평균 빵값',won(lg.avg),prevAvg==null?'':delta(lg.avg,prevAvg,won))}
+      ${kpi('이번 분기 가장 많이 번 곳',H?'?':esc(shopName(bestQ.i)),H?'':man(bestQ.r.income.net))}
+      ${kpi('누적 1위',H?'?':esc(shopName(bestC.i)),H?'':man(bestC.s.cum_net))}
+    </div>
+    <div class="viz"><h4>누가 섬 손님을 가져갔나</h4><p class="cap">막대 전체가 섬 전체 손님입니다. 칸 길이가 빵집마다 판 개수입니다.</p>
+      ${stackRow('손님',S,Math.max(total,soldAll),v=>fmt(v)+'개')}<div class="slg">${S.filter(s=>s.v).map(s=>`<span style="--c:${s.c}">${esc(s.label)} <b>${fmt(s.v)}개</b> (${pct(s.v/Math.max(1,total))})</span>`).join('')}</div></div>
+    <div class="viz" style="margin-top:10px"><h4>빵집 비교</h4><p class="cap">순이익 막대는 가운데 선이 0입니다. 왼쪽으로 가면 손실입니다.</p>
+    <div class="tblwrap"><table class="t btab"><thead><tr><th>빵집</th><th>가격</th><th>판매</th><th>이번 분기 순이익</th><th></th><th>누적 순이익</th><th></th><th>현금</th><th>빌린 돈</th></tr></thead><tbody>
+    ${rows.map(({i,s,r})=>`<tr><td><span class="tm" style="--c:${shopCol(G,i)}">${esc(shopName(i))}</span>${i>=G.teams?' <span class="note">컴퓨터</span>':''}</td><td>${won(r.price)}</td>
+      <td class="bar">${hbar(r.sold,mxSold,shopCol(G,i),`${fmt(r.sold)}개${r.order?` <span class="note">+단체 ${fmt(r.order)}</span>`:''}`)}</td>
+      <td class="bar">${H?'':dbar(r.income.net,mxNet,shopCol(G,i))}</td><td>${H?'?':man(r.income.net)}</td>
+      <td class="bar">${H?'':dbar(s.cum_net,mxCum,shopCol(G,i))}</td><td>${H?'?':man(s.cum_net)}</td><td>${H?'?':man(s.cash)}</td><td>${H?'?':man(s.loan+s.emg)}</td></tr>`).join('')}
+    ${lg.franchise?`<tr><td><span class="tm" style="--c:var(--fr)">대형 프랜차이즈</span></td><td>${won(FRANCHISE.price)}</td><td class="bar">${hbar(lg.franchise,mxSold,'var(--fr)',fmt(lg.franchise)+'개')}</td><td colspan="6" class="note">섬 밖 회사</td></tr>`:''}
+    </tbody></table></div></div></section>`;
 }
 function teacherResults(){
   const q=G.played,{g,outs}=books(),lg=g.log[q-1],o=outs[q-1];
@@ -776,13 +877,7 @@ function teacherResults(){
   ${notes.length?`<div class="box">${notes.map(n=>`<p class="warn">${n}</p>`).join('')}</div>`:''}
   <div class="box"><h3>팀마다 결과 코드</h3><p class="note">팀 기기의 "결과 코드" 칸에 입력합니다. 팀은 이 코드로 이번 분기 재무제표를 채웁니다.</p>
     <div class="grid">${o.map((r,i)=>`<div><span class="tm" style="--c:${TCOL(i)}"><b>${esc(shopName(i))}</b></span><br><span class="code">${resultCode(r)}</span></div>`).join('')}</div></div>
-  <div class="box"><h3>이번 분기 시장 <span class="note">섬 전체 손님 ${fmt(total)}개 · 평균 가격 ${won(lg.avg)}</span></h3>
-    <label class="chk noprint"><input type="checkbox" data-hide ${G.hide?'checked':''}>순이익과 현금 가리기</label>
-    <div class="tblwrap"><table class="t"><thead><tr><th>빵집</th><th>가격</th><th>판매</th><th>점유율 <span class="note">(판매 중)</span></th><th>이번 분기 순이익</th><th>누적 순이익</th><th>현금</th></tr></thead><tbody>
-    ${g.shops.map((s,i)=>{const r=s.hist[q-1];return `<tr><td><span class="tm" style="--c:${shopCol(G,i)}">${esc(shopName(i))}</span>${i>=G.teams?' <span class="note">컴퓨터</span>':''}</td><td>${won(r.price)}</td><td>${fmt(r.sold)}개${r.order?` <span class="note">+ 단체 ${fmt(r.order)}</span>`:''}</td><td>${pct(shares[i])}</td>
-      <td>${G.hide?'?':man(r.income.net)}</td><td>${G.hide?'?':man(s.cum_net)}</td><td>${G.hide?'?':man(s.cash)}</td></tr>`}).join('')}
-    ${lg.franchise?`<tr><td><span class="tm" style="--c:var(--fr)">대형 프랜차이즈</span></td><td>${won(FRANCHISE.price)}</td><td>${fmt(lg.franchise)}개</td><td>${pct(lg.franchise/sum(lg.sold))}</td><td colspan="3" class="note">섬 밖 회사</td></tr>`:''}
-    </tbody></table></div></div>
+  ${teacherDash(q)}
   <div class="row noprint">${last?'<button class="btn main" data-act="final">최종 결과 보기</button>':`<button class="btn main" data-act="next">${qName(q+1)} 시작</button>`}<button class="btn" data-act="undo">이 분기 되돌리기</button></div>
   ${teacherCharts()}`;
 }
@@ -953,6 +1048,29 @@ function autoResult(m){
   if((T.view||'main')!=='main'){T.view='main';renderTeam()}
   takeResult(m.codes[T.team]);
 }
+function teamDash(){
+  const {st,recs}=tbooks(),last=recs[recs.length-1],prev=recs[recs.length-2];
+  const bal=last?last.balance:startBalance(),own=bal.capital+bal.retained;
+  const fixed=st.workers*st.wage+RENT+(st.branch?BRANCH_RENT:0);
+  const runway=fixed?st.cash/fixed:0;
+  const k=[
+    kpi('현금',man(st.cash),last?delta(last.cash.end,prev?prev.cash.end:START_CASH):'처음 가진 현금'),
+    kpi('빌린 돈',man(st.loan+st.emg),st.emg?`긴급 대출 ${man(st.emg)} 포함 (이자 6%)`:`은행 한도 ${man(LOAN_MAX)}`,st.emg?'dn':''),
+    kpi('우리 돈 (자본)',man(own),`자본금 ${man(CAPITAL)} ${bal.retained<0?'− 쌓인 손실 '+man(-bal.retained):'+ 모은 이익 '+man(bal.retained)}`),
+    kpi('누적 순이익',man(st.cum_net),last?`지난 분기 <span class="${last.income.net<0?'dn':'up'}">${man(last.income.net)}</span>`:'아직 장사 전',st.cum_net<0?'dn':''),
+    kpi('분기마다 꼭 나가는 돈',man(fixed),`임금 ${st.workers}명 + 임대료. 지금 현금으로 약 ${runway.toFixed(1)}분기 버팀`)
+  ];
+  const story=`<div class="viz"><h4>우리 빵집은 이렇게 출발합니다</h4><ol class="ledger">
+    <li>팀원(주주)들이 <b>자본금 ${man(CAPITAL)}</b>을 모아 빵집을 열었습니다. 빌린 돈은 없습니다.</li>
+    <li>그 돈으로 <b>오븐 1대를 ${man(OVEN_PRICE)}</b>에 샀습니다. 오븐은 돈이 아니라 <b>설비</b>로 남습니다(자산).</li>
+    <li>남은 <b>현금 ${man(START_CASH)}</b>으로 재료를 사고, 직원 2명 임금과 임대료를 냅니다.</li>
+    <li>빵을 하나도 못 팔아도 분기마다 <b>${man(fixed)}</b>이 나갑니다. 현금이 바닥나면 이자 6%짜리 긴급 대출이 자동으로 들어옵니다.</li>
+    <li>오븐 1대는 9,000개, 직원 1명은 4,500개를 만들 수 있어서 지금은 한 분기에 <b>${fmt(Math.min(st.ovens*OVEN_CAP,st.workers*WORKER_CAP))}개</b>까지 만듭니다.</li></ol></div>`;
+  return `<details class="dash" open><summary><h3>${last?'우리 빵집 계기판':'출발 상태: 우리 빵집의 돈'}</h3><span class="note">${last?`${qName(last.q)} 말 기준`:'1분기 결정 전'}</span></summary>
+    <div class="kpis">${k.join('')}</div>
+    <div class="dgrid">${balanceViz(bal,last?`재무상태표 한눈에 (${qName(last.q)} 말)`:'출발할 때 재무상태표',last?'':'가진 것 3,000만 원(현금 2,000만 + 오븐 1,000만)은 모두 팀이 낸 자본금에서 왔습니다. 두 막대의 길이는 언제나 같습니다.')}
+    ${last?incomeViz(last.income,`${qName(last.q)} 매출과 비용`):story}</div></details>`;
+}
 function teamJoin(){
   const s=T.pendStart;
   return `<div class="grid">
@@ -969,6 +1087,7 @@ function teamJoin(){
       <label for="hwhy" class="note" style="display:block;margin-top:8px">이유 (한 줄)</label><input id="hwhy" class="gin" maxlength="120" placeholder="예: 싸면 손님이 많이 올 것 같아서" value="${esc(T.hyp.why)}">
     </div>
   </div>
+  <div class="dgrid" style="margin-bottom:12px">${balanceViz(startBalance(),'모든 팀이 똑같이 이렇게 출발합니다','자본금 3,000만 원 = 오븐 1대 1,000만 원 + 현금 2,000만 원. 빚은 없고, 직원 2명이 있습니다.')}</div>
   <div class="row"><button class="btn main" data-tact="join" ${s&&T.team!=null&&T.name.trim()?'':'disabled'}>빵집 열기</button>${s&&T.team!=null&&T.name.trim()?'':'<span class="note">시작 코드, 팀 번호, 빵집 이름을 넣으면 눌러집니다</span>'}</div>
   ${teamRecover(false)}`;
 }
@@ -1012,6 +1131,9 @@ function teamDecide(){
   if(cartelOn&&d.price<CARTEL_MIN){d.price=CARTEL_MIN;tsave()}
   let pv=null,err='';try{pv=preview(st,d,cond,q,T.expect)}catch(e){err=e.message}
   const p=pv?.p,r=pv?.rec;
+  // 만들 개수는 0 ~ 만들 수 있는 양(직원·오븐에 따라 바뀜) 안에서만 고른다
+  if(p&&d.make>p.cap){d.make=p.cap;tsave()}
+  const capNow=p?p.cap:0;
   const debt=st.loan+st.emg,maxDiv=Math.floor(Math.max(0,st.retained)/MILLION);
   const drafts=T.drafts[q]||[],lastDraft=drafts[drafts.length-1];
   const code=lastDraft&&JSON.stringify(lastDraft.d)===JSON.stringify(pickDec(d))?lastDraft.code:'';
@@ -1023,6 +1145,7 @@ function teamDecide(){
   if(d.price!==p?.price&&p)warn.push(`가격은 ${won(p.price)}으로 계산됩니다.`);
   const loanLab=d.loan>0?`${d.loan}백만 원 빌림`:d.loan<0?`${-d.loan}백만 원 갚음`:'그대로';
   return `<div class="qhead"><p class="big">${qLong(q)} 결정</p><span class="note">${q} / ${T.len}분기</span></div>
+  ${teamDash()}
   <div class="box"><h3>이번 분기 시장 소식</h3>${newsCards(cond,q)}</div>
   ${chEv?`<div class="box" style="margin-top:12px"><h3>사건 카드: ${EV[chEv].t} <span class="note">꼭 골라야 코드가 만들어집니다</span></h3>
     <div class="choicebox"><button data-choice="1" aria-pressed="${d.choice===1}" style="${d.choice===1?'border-color:var(--accent)':''}"><b>${d.choice===1?'✓ ':''}${EV[chEv].yes}</b>${EV[chEv].yd}</button>
@@ -1030,8 +1153,10 @@ function teamDecide(){
   <div class="grid">
     <div class="box"><h3>팔기</h3>
       <div class="sl"><label for="fprice">빵 가격</label><input type="range" id="fprice" data-dset="price" min="${cartelOn?CARTEL_MIN:1000}" max="4000" step="100" value="${d.price}"><output>${won(d.price)}</output></div>
-      <div class="field"><label for="fmake">만들 개수</label><div class="row"><div class="step"><button data-dstep="make" data-by="-1000">−1000</button><button data-dstep="make" data-by="-100">−100</button></div><input id="fmake" class="num" data-dset="make" inputmode="numeric" value="${d.make}"><div class="step"><button data-dstep="make" data-by="100">+100</button><button data-dstep="make" data-by="1000">+1000</button></div></div></div>
-      <p class="hint">만들 수 있는 양 <b>${fmt(p?.cap??0)}개</b> = min(오븐 ${p?.ovensNow??st.ovens}대 × 9,000, 직원 ${d.workers}명 × 4,500${p&&p.prod<1?' × 0.8':''}). 지금 냉동 반죽 ${fmt(st.inv)}개.</p>
+      <div class="sl"><label for="fmake">만들 개수</label><input type="range" id="fmake" data-dset="make" min="0" max="${capNow}" step="100" value="${Math.min(d.make,capNow)}" list="mkexp" aria-describedby="mkhint"><output>${fmt(d.make)}개</output></div>
+      <datalist id="mkexp"><option value="${Math.min(capNow,T.expect+(p?.order||0))}"></option></datalist>
+      <div class="sl" style="margin-top:-4px"><span></span><div class="mkticks"><span>0</span><span>예상 판매${p?.order?'+단체 주문':''} ${fmt(T.expect+(p?.order||0))}개 (눈금)</span><span>최대 ${fmt(capNow)}</span></div><div class="step"><button data-dstep="make" data-by="-100" aria-label="100개 줄이기">−</button><button data-dstep="make" data-by="100" aria-label="100개 늘리기">+</button></div></div>
+      <p class="hint" id="mkhint">최대 <b>${fmt(capNow)}개</b> = min(오븐 ${p?.ovensNow??st.ovens}대 × 9,000, 직원 ${d.workers}명 × 4,500${p&&p.prod<1?' × 0.8':''}). 직원이나 오븐을 바꾸면 최대가 바로 바뀝니다. 지금 냉동 반죽 ${fmt(st.inv)}개도 함께 팝니다.</p>
       <div class="field"><span class="lb">홍보</span><div class="seg" role="group">${['안 함','조금 (80만 원)','많이 (180만 원)'].map((l,i)=>`<button data-dset="promo" data-v="${i}" aria-pressed="${d.promo===i}">${l}</button>`).join('')}</div></div>
       <div class="field"><span class="lb">재료</span><div class="seg" role="group">${['보통 (600원)','좋은 재료 (800원)'].map((l,i)=>`<button data-dset="qual" data-v="${i}" aria-pressed="${d.qual===i}">${l}</button>`).join('')}</div></div>
       <p class="hint">지금 인지도 ${st.b.toFixed(1)} → 이번 분기 ${(BRAND_KEEP*st.b+d.promo).toFixed(1)}. 성공한 새 메뉴 ${st.menus}개${st.eco?', 친환경 포장 중':''}.</p>
@@ -1102,6 +1227,9 @@ function teamReport(){
   const yr=q%4===0?annualRec(recs,q/4):null;
   return `<div class="qhead"><p class="big">${qLong(q)} 결과</p><span class="note">${q} / ${T.len}분기</span></div>
   <div class="box"><h3>시장 결과</h3><div class="chips"><span>우리 판매 <b>${fmt(rec.sold)}개</b>${rec.order?` + 단체 주문 ${fmt(rec.order)}개`:''}</span><span>팔 수 있던 빵 ${fmt(rec.make+rec.x.st0.inv-rec.order)}개</span><span>섬 전체 손님 ${fmt(r.total)}개</span><span>섬 전체 손님 중 우리가 판 비율 ${pct(rec.sold/Math.max(1,r.total))}</span><span>섬 평균 가격 ${won(r.avg)} (우리 ${won(rec.price)})</span></div>
+    <div class="viz" style="margin-top:8px">${(()=>{const S=[{label:'우리가 판 빵',v:rec.sold,c:TCOL(T.team)},{label:'나머지 손님 (다른 빵집·못 산 손님)',v:Math.max(0,r.total-rec.sold),c:'var(--rev)'}];
+      return stackRow('섬 전체 손님',S,r.total,v=>fmt(v)+'개')+`<div class="slg">${S.map(s=>`<span style="--c:${s.c}">${s.label} <b>${fmt(s.v)}개</b></span>`).join('')}</div>`})()}
+      <p class="eqn">빵 가격: 우리 <b>${won(rec.price)}</b> · 섬 평균 <b>${won(r.avg)}</b> ${rec.price>r.avg?'(평균보다 비쌈)':rec.price<r.avg?'(평균보다 쌈)':'(평균과 같음)'}</p></div>
     ${notes.map(n=>`<p class="warn">${n}</p>`).join('')}</div>
   <div class="box" style="margin-top:12px"><h3>재무제표 채우기</h3>
     <div class="row"><span>단계</span><div class="seg" role="group">${Object.entries(LEVEL_NAME).map(([k,l])=>`<button data-level="${k}" aria-pressed="${P.level===k}">${l}</button>`).join('')}</div>
@@ -1133,12 +1261,13 @@ function teamHistory(){
   const {st,recs}=tbooks();
   if(!recs.length)return `<div class="box"><p>아직 기록이 없습니다. 첫 결과 코드를 입력하면 여기에 쌓입니다.</p></div>`;
   const q=Math.min(T.hq||recs.length,recs.length),rec=recs[q-1];
-  return `<div class="box"><h3>우리 빵집 지금</h3><div class="chips"><span>누적 순이익 <b>${won(st.cum_net)}</b></span><span>현금 ${won(st.cash)}</span><span>빌린 돈 ${won(st.loan+st.emg)}</span><span>오븐 ${st.ovens}대${st.branch?' (2호점 포함)':''}</span><span>직원 ${st.workers}명</span><span>새 메뉴 ${st.menus}개</span><span>배당 합계 ${won(st.cum_div)}</span></div></div>
+  return `${teamDash()}<div class="chips"><span>오븐 ${st.ovens}대${st.branch?' (2호점 포함)':''}</span><span>직원 ${st.workers}명</span><span>새 메뉴 ${st.menus}개</span><span>배당 합계 ${won(st.cum_div)}</span></div>
   <section class="sec"><div class="seg" role="group">${[['net','분기 순이익과 현금'],['sold','판매와 만든 개수']].map(([k,l])=>`<button data-tchart="${k}" aria-pressed="${(T.chart||'net')===k}">${l}</button>`).join('')}</div>
     <div class="chart" style="margin-top:8px"><canvas id="mych"></canvas></div><div class="legend" id="mylg"></div></section>
   <div class="tblwrap"><table class="t"><thead><tr><th>분기</th><th>가격</th><th>만든 개수</th><th>판매</th><th>매출</th><th>순이익</th><th>분기 말 현금</th></tr></thead><tbody>
     ${recs.map(r=>`<tr><td>${qName(r.q)}</td><td>${won(r.price)}</td><td>${fmt(r.make)}</td><td>${fmt(r.sold+r.order)}</td><td>${won(r.income.revenue)}</td><td>${won(r.income.net)}</td><td>${won(r.cash.end)}</td></tr>`).join('')}</tbody></table></div>
   <h3>분기별 재무제표</h3><div class="seg" role="group">${recs.map(r=>`<button data-hq="${r.q}" aria-pressed="${r.q===q}">${r.q}분기</button>`).join('')}</div>
+  <div class="dgrid" style="margin-top:10px">${incomeViz(rec.income,`${qName(rec.q)} 매출과 비용`)}${balanceViz(rec.balance,`${qName(rec.q)} 말 재무상태표`)}</div>
   <div style="margin-top:10px">${statements(rec,null)}</div><details class="box" style="margin-top:10px"><summary><b>장부 기록</b></summary>${ledger(rec)}</details>
   <div class="row noprint" style="margin-top:10px"><button class="btn small" onclick="print()">인쇄</button></div>`;
 }
@@ -1197,6 +1326,7 @@ $('app').addEventListener('input',e=>{
   if(t.id==='tnote'){T.note=t.value;tsave()}
   if(t.id==='rin'){if(clean(t.value).length>=codeLen(RES_W))takeResult(t.value)}
   if(t.dataset.dset==='price'||t.dataset.dset==='div'){T.form[t.dataset.dset]=+t.value;tsave();t.nextElementSibling.textContent=t.dataset.dset==='price'?won(+t.value):(+t.value*100)+'만 원'}
+  if(t.dataset.dset==='make'&&t.type==='range'){T.form.make=+t.value;tsave();t.nextElementSibling.textContent=fmt(+t.value)+'개'}
   if(t.dataset.blank){const q=T.res.length;T.prac[q].vals[t.dataset.blank]=t.value;tsave()}
   if(t.dataset.ablank){T.prac['y'+t.dataset.y].vals[t.dataset.ablank]=t.value;tsave()}
 });
