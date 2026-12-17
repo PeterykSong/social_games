@@ -34,6 +34,7 @@ header.top p{margin:0;color:var(--soft);font-size:15px;flex:1 1 280px}
 .btn:hover{border-color:var(--soft)}
 .btn.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;min-width:104px}
 .btn.small{min-height:36px;padding:0 10px;font-size:14px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:500}
 .chk input{width:20px;height:20px;accent-color:var(--accent)}
@@ -656,11 +657,22 @@ function annualRec(recs,y){
 }
 
 /* ================= 5. 저장과 시작 화면 ================= */
-const LS={mode:'bakery.mode',teacher:'bakery.teacher',team:'bakery.team'};
+/* 창(탭)마다 역할을 따로 기억한다. 주소의 ?role=team&slot=2 처럼 칸 번호가 있으면
+   그 창의 팀 기록은 bakery.team.2 에 따로 저장해, 한 컴퓨터에서 여러 팀 창을 띄워도 서로 덮어쓰지 않는다. */
+const URLP=new URLSearchParams(location.search);
+const TAB=(()=>{try{return JSON.parse(sessionStorage.getItem('bakery.tab'))||{}}catch{return {}}})();
+if(URLP.get('role')){TAB.mode=URLP.get('role')==='teacher'?'teacher':'team';TAB.slot=TAB.mode==='team'?(URLP.get('slot')||'').replace(/\D/g,'').slice(0,1):''}
+const SLOT=TAB.slot||'';
+const LS={mode:'bakery.mode',teacher:'bakery.teacher',team:SLOT?'bakery.team.'+SLOT:'bakery.team'};
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let MODE=localStorage.getItem(LS.mode)||'';
-function setMode(m){MODE=m;if(m)localStorage.setItem(LS.mode,m);else localStorage.removeItem(LS.mode);render()}
+let MODE=TAB.mode||(SLOT?'':localStorage.getItem(LS.mode))||'';
+const saveTab=()=>{try{sessionStorage.setItem('bakery.tab',JSON.stringify({mode:MODE,slot:SLOT}))}catch{}};
+function setMode(m){MODE=m;saveTab();if(!SLOT){if(m)localStorage.setItem(LS.mode,m);else localStorage.removeItem(LS.mode)}render()}
+const TITLE=document.title;
+/* 같은 컴퓨터(같은 브라우저)의 창끼리 결정 코드와 결과 코드를 자동으로 넘긴다. 다른 기기에는 닿지 않는다. */
+const BC='BroadcastChannel' in window?new BroadcastChannel('island_bakery'):null;
+const bc=m=>{try{BC&&BC.postMessage(m)}catch{}};
 function render(){
   if(MODE==='teacher')return renderTeacher();
   if(MODE==='team')return renderTeam();
@@ -674,7 +686,8 @@ function render(){
     <li>매 분기: 팀 회의 → 결정 코드 제출 → 선생님이 분기 진행 → 팀마다 결과 코드 → 재무제표 채우기</li>
     <li>연말 결산(4·8·12분기 뒤): 연간 재무제표, 배당과 2호점 결정</li>
     <li>끝: 순위와 부문상 발표, 가설과 비교하며 정리</li>
-  </ol><p class="note">서버 없이 동작합니다. 기록은 각 기기의 브라우저에만 저장됩니다.</p></div>`;
+  </ol><p class="note">서버 없이 동작합니다. 기록은 각 기기의 브라우저에만 저장됩니다.</p>
+  <p class="hint"><b>한 컴퓨터에서 미리 해 보기:</b> 이 창에서 교사용으로 게임을 시작한 뒤, 화면 아래 "도구 → 연습용 팀 창"에서 팀마다 창을 여세요. 팀 창마다 기록이 따로 저장되고, 같은 컴퓨터의 창끼리는 결정 코드와 결과 코드가 자동으로 오갑니다.</p></div>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)});
 const modeBar=(title,extra='')=>`<div class="modebar noprint"><b>${title}</b>${extra}<span class="sp"></span><button class="btn small" data-switch>교사용/팀용 바꾸기</button></div>`;
@@ -698,7 +711,7 @@ function renderTeacher(){
   else if(ph==='results')h+=teacherResults();
   else if(ph==='final')h+=teacherFinal();
   if(ph!=='setup')h+=teacherTools();
-  $('app').innerHTML=h;
+  $('app').innerHTML=h;document.title='교사용 · '+TITLE;
   if(ph==='collect')$('tin')?.focus();
   drawTeacherCharts();
 }
@@ -819,8 +832,14 @@ function teacherTools(){
     <button class="btn small" data-act="export">게임 파일 내보내기</button>
     <button class="btn small" data-act="import">게임 파일 불러오기</button>
     <button class="btn small" data-act="newgame">새 게임</button></div>
-    <p class="hint">팀 장부에서 그 팀의 재무제표와, 기기를 바꾼 팀을 위한 복구 코드 묶음을 볼 수 있습니다.</p></div>`;
+    <p class="hint">팀 장부에서 그 팀의 재무제표와, 기기를 바꾼 팀을 위한 복구 코드 묶음을 볼 수 있습니다.</p>
+    <h4>연습용 팀 창 <span class="note">한 컴퓨터에서 미리 해 볼 때</span></h4>
+    <div class="row">${Array.from({length:G.teams},(_,i)=>`<a class="btn small" target="bakery_team_${i+1}" href="${practiceLink(i)}"><span class="tm" style="--c:${TCOL(i)}">${esc(shopName(i))}</span> 창 열기</a>`).join('')}</div>
+    <p class="hint">팀마다 새 창이 열리고 시작 코드와 팀 번호가 미리 들어가 있습니다. 창마다 기록이 따로 저장됩니다. 같은 컴퓨터의 창끼리는 팀 창에서 만든 결정 코드가 이 화면에 자동으로 들어오고, 분기를 진행하면 결과 코드가 팀 창에 자동으로 들어갑니다. 실제 수업에서는 팀마다 다른 기기를 쓰므로 코드를 불러 주고 받아 적습니다.</p></div>`;
 }
+const practiceLink=i=>`?role=team&slot=${i+1}&join=${startCode(G)}&team=${i}&name=${encodeURIComponent(shopName(i))}`;
+function sendResults(){if((G.phase==='results'||G.phase==='final')&&G.played)bc({k:'res',gid:G.gid,q:G.played,codes:books().outs[G.played-1].map(resultCode)})}
+const askDecisions=()=>{if(G.phase==='collect')bc({k:'needdec',gid:G.gid,q:G.played+1})};
 function teamLedgerModal(i,qSel){
   const {g}=books(),s=g.shops[i],q=qSel||G.played,rec=s.hist[q-1];
   const rec2=[`시작 ${startCode(G)} / ${i+1}팀`];
@@ -838,7 +857,7 @@ function playNow(){
   G.dec.push(ds);G.subst.push(G.pend.map(p=>!!p.subst));G.codes.push(G.pend.map(p=>p.code||''));
   G.played=q;G.pend=[];G.phase='results';dirty();gsave();
   try{books()}catch(err){alert('계산 중 오류: '+err.message);undo();return}
-  renderTeacher();window.scrollTo({top:0,behavior:'smooth'});
+  renderTeacher();window.scrollTo({top:0,behavior:'smooth'});sendResults();
 }
 function undo(){
   if(!G.played)return;
@@ -846,8 +865,8 @@ function undo(){
   G.pend=ds.map((d,i)=>sb[i]?{subst:true}:{d,code:cs[i]});
   G.played=k;G.phase='collect';dirty();gsave();renderTeacher();
 }
-function takeCode(raw){
-  const m=$('tmsg');
+function takeCode(raw,auto){
+  const m=$('tmsg')||{};
   try{
     const kind=kindOf(raw);
     if(kind==='result'||kind==='start')throw new Error(kind==='result'?'결과 코드입니다. 팀의 결정 코드를 넣어 주세요':'시작 코드입니다. 팀의 결정 코드를 넣어 주세요');
@@ -858,8 +877,8 @@ function takeCode(raw){
     const cond=conditions(G.gid,G.len,G.mask,q);
     if(CHOICE.some(e=>cond.events.includes(e))&&!r.d.choice)throw new Error('사건 카드를 고르지 않은 코드입니다. 팀 기기에서 고른 뒤 다시 만들어 달라고 하세요');
     G.pend[r.team]={d:r.d,code:pack0(raw)};gsave();renderTeacher();
-    const mm=$('tmsg');mm.className='msg ok';mm.textContent=`${shopName(r.team)} 코드를 받았습니다.`;
-  }catch(err){m.className='msg err';m.textContent=err.message}
+    const mm=$('tmsg');if(mm){mm.className='msg ok';mm.textContent=`${shopName(r.team)} 코드를 받았습니다.${auto?' (이 컴퓨터의 팀 창에서 자동으로)':''}`}
+  }catch(err){m.className='msg err';m.textContent=(auto?'팀 창에서 온 코드: ':'')+err.message}
 }
 const pack0=raw=>clean(raw).match(/.{1,4}/g).join('-');
 $('app').addEventListener('input',e=>{
@@ -885,9 +904,9 @@ $('app').addEventListener('click',e=>{
   if(b.dataset.ledger!=null){teamLedgerModal(+b.dataset.ledger);return}
   const a=b.dataset.act;
   if(a==='regid'){G.gid=1+Math.floor(Math.random()*1023);gsave();renderTeacher()}
-  if(a==='start'){G.phase='collect';G.played=0;G.dec=[];G.subst=[];G.codes=[];G.pend=[];dirty();gsave();renderTeacher()}
+  if(a==='start'){G.phase='collect';G.played=0;G.dec=[];G.subst=[];G.codes=[];G.pend=[];dirty();gsave();renderTeacher();askDecisions()}
   if(a==='play')playNow();
-  if(a==='next'){G.phase='collect';G.pend=[];gsave();renderTeacher();window.scrollTo({top:0})}
+  if(a==='next'){G.phase='collect';G.pend=[];gsave();renderTeacher();window.scrollTo({top:0});askDecisions()}
   if(a==='undo'&&confirm(`${qName(G.played)} 진행을 되돌리고 코드를 다시 받을까요? 이미 결과 코드를 입력한 팀은 다시 입력해야 합니다.`))undo();
   if(a==='final'){G.phase='final';gsave();renderTeacher()}
   if(a==='names'){const nm=prompt('팀 이름을 쉼표로 구분해 입력하세요',G.names.slice(0,G.teams).join(', '));if(nm!=null){nm.split(',').slice(0,G.teams).forEach((s,i)=>{if(s.trim())G.names[i]=s.trim().slice(0,16)});dirty();gsave();renderTeacher()}}
@@ -922,8 +941,17 @@ function renderTeam(){
     else if(T.phase==='report')h+=teamReport();
     else h+=teamFinal();
   }
-  $('app').innerHTML=h;
+  $('app').innerHTML=h;document.title=(T.phase!=='join'&&T.name?`${T.name} (${T.team+1}팀)`:'팀용')+' · '+TITLE;
   drawTeamChart();
+}
+function sendDraft(){
+  if(T.phase!=='decide')return;const q=T.res.length+1,ds=T.drafts[q]||[];
+  if(ds.length)bc({k:'dec',gid:T.gid,q,code:ds[ds.length-1].code});
+}
+function autoResult(m){
+  if(T.phase!=='decide'||m.gid!==T.gid||m.q!==T.res.length+1||!m.codes||!m.codes[T.team])return;
+  if((T.view||'main')!=='main'){T.view='main';renderTeam()}
+  takeResult(m.codes[T.team]);
 }
 function teamJoin(){
   const s=T.pendStart;
@@ -1051,7 +1079,7 @@ function takeResult(raw,decCode){
     else if(decCode){const dd=readDecision(decCode);if(dd.gid!==T.gid||dd.q!==q||dd.team!==T.team)throw new Error('이 분기 우리 팀 결정 코드가 아닙니다');used=dd.d}
     else{const c=[...(T.drafts[q]||[])].reverse().find(x=>decisionCheck(T.gid,q,T.team,x.d)===r.check);if(c)used=c.d}
     if(!used||decisionCheck(T.gid,q,T.team,used)!==r.check){
-      $('fixdec').innerHTML=`<p class="warn">이 결과는 이 기기에서 만든 결정 코드와 다른 코드로 계산되었습니다. 선생님께 낸 결정 코드를 입력하세요.</p><div class="row"><input id="din" class="codein" autocomplete="off" placeholder="XXXX-XXXX-XXXX" data-for="${esc(raw)}"><button class="btn" data-tact="fixdec">확인</button></div>`;
+      if($('fixdec'))$('fixdec').innerHTML=`<p class="warn">이 결과는 이 기기에서 만든 결정 코드와 다른 코드로 계산되었습니다. 선생님께 낸 결정 코드를 입력하세요.</p><div class="row"><input id="din" class="codein" autocomplete="off" placeholder="XXXX-XXXX-XXXX" data-for="${esc(raw)}"><button class="btn" data-tact="fixdec">확인</button></div>`;
       throw new Error('결정 코드를 확인해야 합니다');
     }
     T.used.push(pickDec(used));T.res.push(r);tdirty();
@@ -1200,11 +1228,11 @@ $('app').addEventListener('click',e=>{
     d.make=Math.max(0,Math.min(40000,Math.floor(d.make/100)*100));d.loan=Math.max(-30,Math.min(30,d.loan));
     if(!yearEnd(q)){d.div=0;d.branch=0}
     T.form={q,...d};
-    const code=decisionCode(T.gid,q,T.team,d);(T.drafts[q]=T.drafts[q]||[]).push({d,code});tsave();renderTeam()}
+    const code=decisionCode(T.gid,q,T.team,d);(T.drafts[q]=T.drafts[q]||[]).push({d,code});tsave();renderTeam();sendDraft()}
   if(a==='fixdec'){const inp=$('din');takeResult(inp.dataset.for,inp.value)}
   if(a==='check'||a==='show'){const P=T.prac[T.res.length];if(a==='check')P.checked=true;else P.shown=!P.shown;tsave();renderTeam()}
   if(a==='acheck'||a==='ashow'){const A=T.prac['y'+b.dataset.y];if(a==='acheck')A.checked=true;else A.shown=!A.shown;tsave();renderTeam()}
-  if(a==='next'){T.phase='decide';T.view='main';tsave();renderTeam();window.scrollTo({top:0})}
+  if(a==='next'){T.phase='decide';T.view='main';tsave();renderTeam();window.scrollTo({top:0});bc({k:'needres'})}
   if(a==='final'){T.phase='final';T.view='main';tsave();renderTeam()}
   if(a==='recover'){const m=$('rmsg');try{const nt=recover($('rcv').value);if(T.res.length&&!confirm('지금 이 기기의 기록을 지우고 입력한 코드로 다시 만들까요?'))return;T=nt;tdirty();tsave();renderTeam()}catch(err){m.className='msg err';m.textContent=err.message}}
   if(a==='reset'&&confirm('이 기기의 빵집 기록, 가설, 정리 글을 모두 지울까요?')){T=newT();tdirty();tsave();renderTeam()}
@@ -1214,7 +1242,34 @@ $('app').addEventListener('click',e=>{
 $('app').addEventListener('keydown',e=>{if(MODE==='team'&&e.key==='Enter'&&e.target.id==='din'){takeResult(e.target.dataset.for,e.target.value)}});
 
 /* ================= 8. 시작 ================= */
+// 연습용 팀 창 링크(?join=시작코드&team=번호&name=이름)로 열면 참가 칸을 미리 채운다
+if(MODE==='team'&&URLP.get('join')){
+  try{
+    const s=readStart(URLP.get('join'));
+    if(T.phase!=='join'&&T.gid!==s.gid&&confirm(`이 창에는 다른 판(판 ${T.gid})의 기록이 있습니다. 지우고 판 ${s.gid}에 새로 참가할까요?`)){T=newT();tdirty()}
+    if(T.phase==='join'){T.pendStart=s;const tn=parseInt(URLP.get('team'),10);if(tn>=0&&tn<s.teams)T.team=tn;if(!T.name&&URLP.get('name'))T.name=URLP.get('name').slice(0,16);tsave()}
+  }catch{}
+}
+if(MODE)saveTab();
 render();
+// 다른 창이 같은 기록 칸을 고치면 이 창도 다시 읽는다(서로 덮어쓰지 않도록)
+addEventListener('storage',e=>{
+  if(MODE==='teacher'&&e.key===LS.teacher){G=load(LS.teacher)||newG();dirty();renderTeacher()}
+  if(MODE==='team'&&e.key===LS.team){T=load(LS.team)||newT();tdirty();renderTeam()}
+});
+BC&&BC.addEventListener('message',e=>{
+  const m=e.data||{};
+  if(MODE==='teacher'){
+    if(m.k==='dec'&&G.phase==='collect'&&m.gid===G.gid&&m.q===G.played+1)takeCode(m.code,true);
+    if(m.k==='needres')sendResults();
+  }
+  if(MODE==='team'){
+    if(m.k==='res')autoResult(m);
+    if(m.k==='needdec'&&m.gid===T.gid)sendDraft();
+  }
+});
+if(MODE==='teacher'){askDecisions();sendResults()}
+if(MODE==='team'&&T.phase==='decide'){sendDraft();bc({k:'needres'})}
 window.__bakery={conditions,schedule,prepare,market,settle,newGame,playQuarter,teamBooks,teacherBooks,substitute,recover,decisionCode,readDecision,resultCode,readResult,startCode,readStart,decisionCheck,newBakery,defDec,rand,
   get G(){return G},get T(){return T}};
 }
