@@ -9,6 +9,8 @@
 | 게임 | 폴더 | 바로 열기 |
 | --- | --- | --- |
 | 공유지의 비극: 네 마을 100년 실험 | [`tragedy_of_the_commons/`](tragedy_of_the_commons/) | https://peteryksong.github.io/social_games/tragedy_of_the_commons/ |
+| 그물섬: 네 마을 40년 저축 실험 (저축과 투자 1) | [`saving_and_investment/`](saving_and_investment/) | https://peteryksong.github.io/social_games/saving_and_investment/ |
+| 절약의 역설: 네 섬 30년 실험 (저축과 투자 2) | [`paradox_of_thrift/`](paradox_of_thrift/) | https://peteryksong.github.io/social_games/paradox_of_thrift/ |
 
 ## 구조
 

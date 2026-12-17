@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>절약의 역설 실험</title>
+<meta name="claude:search" content="똑같은 네 섬에서 사람들이 한꺼번에 저축을 늘리면 어떻게 되는지 30년 동안 비교하는 사회실험 시뮬레이션. 한 집만 아끼는 섬, 모두 아껴 항아리에 묻어 두는 섬, 모두 아끼고 은행이 그물 공방에 빌려주는 섬을 평소대로인 섬과 비교한다. 내 지출은 남의 소득이라는 원리, 구성의 오류, 케인스의 절약의 역설, 대부자금과 투자, 정부 지출을 다루는 중학생용 경제 수업 교구.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#18212b,#e8eef4);--soft:light-dark(#5b6773,#9fb0c0);--line:light-dark(#dfe5ea,#26323e);--panel:light-dark(#f3f6f8,#16212c);--accent:#ff7a1a;
+--usual:#7d8b99;--alone:#f08c2e;--jar:#9b6bd6;--bank:#17a673}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;letter-spacing:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 0}
+header.top h1{margin:0;font-size:32px;line-height:1.05}
+header.top p{margin:0;color:var(--soft);font-size:15px;flex:1 1 280px}
+.home{font-size:14px;color:var(--soft);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+#stage{display:grid;grid-template-rows:auto 1fr;height:min(78vh,720px);min-height:520px;border-radius:18px;overflow:hidden;background:linear-gradient(#1f6f8f,#3f9cbf 55%,#6cc0db)}
+#view{position:relative;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 10px 0;position:relative;z-index:2}
+.card{background:rgba(10,24,34,.82);color:#fff;border-radius:12px;padding:8px 11px;border-top:5px solid var(--c);font-size:14px;line-height:1.45}
+.card .hd{display:flex;align-items:center;gap:6px}
+.card .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.card .nm{flex:1;font-family:Jua,sans-serif;font-size:21px}
+.card .rule{color:#c6d2dd;font-size:12.5px;margin:1px 0 4px}
+.card .paper{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);border-radius:8px;padding:3px 7px;font-size:12.5px;min-height:30px;color:#fff}
+.card .paper:hover{background:rgba(255,255,255,.2)}
+.card .stats{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:0 8px}
+.card .stats b{font-weight:700;font-size:15px}
+.card .state{margin-top:3px;font-size:13px;color:#ffd7b0;min-height:1em}
+#year{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-family:Jua,sans-serif;font-size:40px;line-height:1;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
+#banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0f5132;color:#fff;font-family:Jua,sans-serif;font-size:22px;padding:8px 18px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:80%}
+#banner.on{opacity:1}
+#banner.bad{background:#8a2b12}
+@media(max-width:1100px){.card .stats{grid-template-columns:auto 1fr}.card .paper span{display:none}.card .rule{display:none}}
+@media(max-width:760px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{font-size:12.5px;padding:6px 8px}.card .nm{font-size:17px}#year{font-size:28px}}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;margin:14px 0}
+.box{background:var(--panel);border-radius:14px;padding:12px 14px}
+.box h3{margin:0 0 8px;font-size:19px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:500}
+.btn:hover{border-color:var(--soft)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;min-width:104px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:500}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+.chk:has(input:checked){border-color:var(--accent)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;padding:0 12px;border:0;background:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.sl{display:grid;grid-template-columns:7.5em 1fr 3.2em;gap:10px;align-items:center;margin:6px 0}
+.sl input{width:100%;accent-color:var(--accent);height:28px}
+.sl output{font-weight:700;text-align:right}
+.hint{color:var(--soft);font-size:13.5px;margin:6px 0 0}
+#seed{width:7.5em;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
+section.sec{margin:26px 0}
+section.sec h2{font-size:30px;line-height:1.1;margin:0 0 6px}
+section.sec > p.lead{margin:0 0 12px;color:var(--soft);max-width:70ch}
+.chart{position:relative;height:280px;background:var(--panel);border-radius:14px}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0;font-size:14px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.legend span.dash::before{height:0;border-top:3px dashed var(--c);border-radius:0;width:18px;background:none;vertical-align:3px}
+.tabs{margin-bottom:8px}
+.sumtbl{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+.sumtbl th,.sumtbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+.sumtbl th:first-child,.sumtbl td:first-child{text-align:left}
+.sumtbl td:first-child{font-family:Jua,sans-serif;font-size:17px}
+.sumtbl td:first-child::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:6px}
+.tblwrap{overflow-x:auto}
+.up{color:#11825a}.down{color:#c0392b}
+.more{display:grid;gap:8px}
+.more details{background:var(--panel);border-radius:12px;padding:0 14px}
+.more summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font-family:Jua,sans-serif;font-size:19px;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more summary::before{content:"▸";transition:transform .15s;color:var(--accent)}
+.more details[open] summary::before{transform:rotate(90deg)}
+.more .body{padding:0 0 12px;max-width:78ch}
+.more .body p,.more .body li{font-size:15.5px;margin:4px 0}
+.more .body ul{padding-left:20px;margin:4px 0}
+.more dl{margin:4px 0}.more dt{font-weight:700;margin-top:8px}.more dd{margin:0;font-size:15px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;padding:16px;z-index:10}
+#modal.on{display:grid}
+#modal .sheet{background:var(--bg);color:var(--ink);border-radius:16px;max-width:620px;width:100%;max-height:88vh;overflow:auto;padding:20px 22px;border-top:6px solid var(--c)}
+#modal h3{font-size:26px;margin:0 0 2px;line-height:1.15}
+#modal .cite{color:var(--soft);font-size:14px;margin:0 0 12px}
+#modal h4{margin:14px 0 4px;font-size:16px}
+#modal p{font-size:15.5px}
+#modal .close{float:right;min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:20px}
+.note{font-size:13px;color:var(--soft)}
+.guide{background:var(--panel);border-radius:16px;padding:12px 14px;margin:0 0 12px}
+.ghd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.ghd h2{margin:0;font-size:22px}
+#gsteps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;flex:1}
+#gsteps button{min-height:40px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 12px;font-size:14px}
+#gsteps button .n{font-weight:700;margin-right:4px}
+#gsteps button.done .n::after{content:" ✓";color:var(--bank)}
+#gsteps button[aria-current=step]{background:var(--ink);color:var(--bg);font-weight:700;border-color:var(--ink)}
+.guide.fold #gbody{display:none}
+#gbody{margin-top:10px;display:grid;gap:10px}
+.gtask{font-size:16.5px;margin:0}
+.gq{margin:0;font-size:15px}
+.gq b{font-family:Jua,sans-serif;font-weight:400;font-size:17px}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.pick button{min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:0 14px;font-family:Jua,sans-serif;font-size:17px}
+.pick button.isl::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
+.pick button[aria-pressed=true]{border-color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 18%,var(--bg))}
+.gin{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:15.5px;resize:vertical}
+.gst{font-size:14px;color:var(--soft)}
+.gst b{color:var(--ink)}
+.hcard{background:var(--bg);border-radius:12px;padding:10px 14px;border-left:5px solid var(--accent);display:grid;gap:4px}
+.hcard h4{margin:0;font-family:Jua,sans-serif;font-weight:400;font-size:19px}
+.hcard p{margin:0;font-size:15px}
+.ok{color:#11825a;font-weight:700}.no{color:#c0392b;font-weight:700}
+footer{padding:20px 0 40px;color:var(--soft);font-size:13.5px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <h1>절약의 역설: 네 섬 30년 실험</h1>
+  <p>네 섬은 처음 5년 동안 똑같이 삽니다. 6년째부터 누가, 어떻게 아끼느냐만 달라집니다. 내가 아끼면 나는 부자가 됩니다. 모두가 함께 아끼면 섬도 부자가 될까요?</p>
+  <a class="home" href="../">← 게임 목록</a>
+</header>
+
+<section class="guide" id="guide" aria-label="실험 순서 안내">
+  <div class="ghd"><h2>실험 순서</h2><ol id="gsteps"></ol><button class="btn" id="greset">처음부터</button><button class="btn" id="gfold" aria-expanded="true">접기</button></div>
+  <div id="gbody" aria-live="polite"></div>
+</section>
+
+<div id="stage">
+  <div id="cards"></div>
+  <div id="view">
+    <canvas id="cv" aria-label="네 섬 화면. 섬마다 고기잡이 배, 집과 저축 항아리, 그물 공방이 보입니다."></canvas>
+    <div id="year">0년째</div>
+    <div id="banner" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="box">
+    <h3>진행</h3>
+    <div class="row">
+      <button class="btn main" id="play">재생</button>
+      <button class="btn" id="one">1년 진행</button>
+      <div class="seg" role="group" aria-label="속도">
+        <button data-sp="1" aria-pressed="true">1x</button><button data-sp="2" aria-pressed="false">2x</button><button data-sp="4" aria-pressed="false">4x</button>
+      </div>
+      <button class="btn" id="reset">처음부터</button>
+    </div>
+    <p class="hint">스페이스: 재생/정지 · →: 1년 진행. 배 한 척은 섬이 잡을 수 있는 고기의 10%입니다. 회색 배는 일감이 없어 쉬는 배입니다.</p>
+  </div>
+  <div class="box">
+    <h3>설정 <span class="note">바꾸면 처음부터 다시 시작합니다</span></h3>
+    <div class="sl"><label for="s1">새 저축률</label><input type="range" id="s1" min="0.2" max="0.8" step="0.05" value="0.4"><output id="s1O">40%</output></div>
+    <div class="row" style="margin:4px 0 6px"><span>아끼는 기간</span>
+      <div class="seg" role="group" aria-label="아끼는 기간"><button data-len="10" aria-pressed="false">6~15년째만</button><button data-len="0" aria-pressed="true">끝까지</button></div>
+    </div>
+    <div class="row">
+      <label for="seed">이번 판 번호</label><input id="seed" inputmode="numeric" value="1">
+      <button class="btn" id="newseed">다른 해로 다시</button>
+    </div>
+    <p class="hint">처음 5년은 모두 먹고 남는 고기의 20%를 아낍니다. 6년째부터 새 저축률로 아낍니다(보통섬은 그대로). 판 번호는 이웃 섬이 사 가는 고기의 해마다 차이를 정합니다.</p>
+  </div>
+  <div class="box">
+    <h3>정책</h3>
+    <div class="row"><label class="chk"><input type="checkbox" id="gov">정부 지출 <span class="note">쉬는 배가 생기면 정부가 고기를 사 줌</span></label></div>
+    <p class="hint">정부가 빚을 내서, 지난해 섬이 잡을 수 있었는데 못 잡은 양의 절반만큼 고기를 삽니다. 은행섬에는 쉬는 배가 생기지 않아 쓰이지 않습니다.</p>
+  </div>
+</div>
+
+<section class="sec">
+  <h2>이번 판의 기록</h2>
+  <div class="seg tabs" role="group" aria-label="그래프 지표">
+    <button data-m="y" aria-pressed="true">한 집 소득</button><button data-m="use" aria-pressed="false">일감</button><button data-m="S" aria-pressed="false">섬 전체 저축</button><button data-m="K" aria-pressed="false">배</button><button data-m="me" aria-pressed="false">나와 이웃의 저축</button><button data-m="debt" aria-pressed="false">정부 빚</button>
+  </div>
+  <div class="chart"><canvas id="ch1"></canvas></div>
+  <div class="legend" id="lg1"></div>
+  <p class="note" id="mnote"></p>
+  <div class="tblwrap"><table class="sumtbl" id="sum"></table></div>
+</section>
+
+<section class="sec" id="about">
+  <h2>모형 더 알아보기</h2>
+  <p class="lead">제목을 누르면 펼쳐집니다. 항아리섬과 은행섬은 경제학의 서로 다른 두 생각을 극단적으로 그린 것입니다. 현실은 그 사이 어딘가에 있습니다.</p>
+  <div class="more">
+    <details><summary>이 모형의 가정</summary><div class="body">
+      <ul>
+        <li><b>똑같은 출발:</b> 섬마다 20집, 그물(고기 100마리어치)과 배가 같습니다. 처음에는 섬 전체가 한 해에 고기 200마리를 잡을 수 있고, 실제로도 200마리를 잡습니다. 한 집 몫은 10마리입니다.</li>
+        <li><b>내 지출은 남의 소득:</b> 잡은 고기는 누군가 사 줘야 팔립니다. 섬 사람들이 사 먹는 고기, 그물 공방이 그물을 만들려고 쓰는 고기, 이웃 섬이 사 가는 고기(한 해 약 6마리)를 더한 만큼만 잡습니다. 팔리지 않을 고기는 잡지 않으니 배가 쉽니다.</li>
+        <li><b>먹고 사는 법:</b> 한 집은 해마다 6마리는 꼭 먹습니다. 지난해 소득에서 6마리를 빼고 남는 고기 중 저축률만큼 아끼고 나머지를 먹습니다. 소득이 모자라면 모아 둔 저축을 꺼내 먹습니다.</li>
+        <li><b>나눠 갖기:</b> 섬이 판 고기는 20집이 똑같이 나눕니다. 일감이 줄면 모두 조금씩 덜 법니다.</li>
+        <li><b>그물 공방:</b> 그물은 해마다 10%씩 낡습니다. 공방은 배가 다 바쁘면 낡은 만큼 새로 만들고, 배가 놀면 주문이 줄어 덜 만듭니다. 고기가 모자랄 만큼 잘 팔리면 그물을 더 만듭니다. 그물이 많을수록 잡을 수 있는 고기가 늘지만, 늘어나는 양은 점점 줄어듭니다.</li>
+        <li><b>항아리섬:</b> 아낀 고기(돈)를 항아리에 묻어 둡니다. 아무도 그 돈을 쓰지 않습니다.</li>
+        <li><b>은행섬:</b> 아낀 돈을 은행에 맡기고, 은행은 이자율을 필요한 만큼 낮춰서라도 모두 그물 공방에 빌려줍니다. 그래서 사람들이 덜 사 먹는 만큼 공방이 그물을 더 만들고, 배가 쉬지 않습니다.</li>
+        <li><b>나홀로섬:</b> 왼쪽 첫 집("나")만 새 저축률로 아끼고, 다른 열아홉 집은 그대로입니다.</li>
+      </ul>
+    </div></details>
+
+    <details><summary>한계: 이 결과를 그대로 믿으면 안 되는 이유</summary><div class="body">
+      <ul>
+        <li><b>두 섬은 양 끝입니다.</b> 현실의 은행은 저축을 다 빌려주지 못할 때가 있습니다. 경기가 나쁘면 공방이 빌리려 하지 않고, 이자율은 0% 아래로 내리기 어렵습니다(유동성 함정, Krugman 1998). 반대로 저축이 모두 항아리에 잠기는 경우도 드뭅니다. 은행섬이 처음부터 쉬는 배 없이 바로 그물을 늘리는 것은 지나치게 매끄러운 그림입니다.</li>
+        <li><b>가격이 그대로입니다.</b> 현실에서는 고기가 안 팔리면 값이 내려 다시 팔리기도 합니다. 이 모형은 값이 움직이지 않는 짧은 기간의 모습에 가깝습니다.</li>
+        <li><b>계수는 맞춘 값입니다.</b> 반드시 먹는 6마리, 이웃 섬 수요 6마리, 공방이 주문을 줄이는 정도는 결론이 잘 드러나도록 정한 값입니다.</li>
+        <li><b>정부 빚은 공짜가 아닙니다.</b> 정부 지출로 항아리섬의 소득이 덜 떨어지지만, 빚이 쌓입니다. 그 빚을 언제, 누가 갚는지는 이 모형에 없습니다.</li>
+        <li><b>저축은 나쁜 것이 아닙니다.</b> 은행섬과 "그물섬" 게임이 보여 주듯, 저축이 투자로 이어지면 섬은 길게 보아 더 부유해집니다. 문제는 모두가 한꺼번에 아끼는데 그 돈이 아무 데도 쓰이지 않을 때입니다.</li>
+      </ul>
+    </div></details>
+
+    <details><summary>실제 사례 더 보기</summary><div class="body">
+      <ul>
+        <li><b>꿀벌의 우화 (1714):</b> Mandeville은 사치하던 벌집이 갑자기 검소해지자 일감이 사라져 쇠퇴했다는 풍자시를 썼습니다. 절약의 역설의 오래된 뿌리로 자주 소개됩니다.</li>
+        <li><b>대공황 (1930년대):</b> 은행이 잇따라 망하자 사람들은 돈을 은행 대신 집에 두었고, 기업은 투자를 멈췄습니다. 모두가 아끼는데 소득과 일자리는 크게 줄었습니다. Keynes는 이 시기에 『일반이론』(1936)을 썼습니다.</li>
+        <li><b>일본의 1990년대:</b> 거품이 꺼진 뒤 기업들이 빚을 갚느라 이자율이 아주 낮아도 돈을 빌리지 않았고, 경기가 오래 가라앉았습니다. Koo(2008)는 이를 "대차대조표 불황"이라 불렀습니다. 은행섬의 가정이 깨진 예입니다.</li>
+        <li><b>2008년 금융 위기 뒤:</b> 미국과 유럽에서 가계가 빚을 줄이고 저축을 늘리자 소비가 줄어, 회복이 느렸다는 분석이 많습니다.</li>
+        <li><b>한국의 고도성장기:</b> 1960~80년대 한국은 저축 장려 운동을 벌였고, 모인 저축이 은행을 거쳐 공장과 설비 투자로 이어졌습니다. 은행섬에 가까운 모습입니다.</li>
+      </ul>
+    </div></details>
+
+    <details><summary>토론 질문</summary><div class="body">
+      <ul>
+        <li>나홀로섬의 "나"에게는 저축이 좋은 선택이었습니다. 그런데 모두가 같은 선택을 한 항아리섬은 왜 가난해졌을까요?</li>
+        <li>항아리섬 사람들이 아낀 돈은 어디로 사라졌나요? 은행섬에서는 어디로 갔나요?</li>
+        <li>경기가 나빠질 것 같아 모두 아끼기 시작하면, 실제로 경기가 나빠질 수 있을까요? (스스로 이루어지는 예언)</li>
+        <li>정부가 빚을 내서 대신 쓰는 것은 좋은 해결책일까요? 빚은 누가 갚아야 할까요?</li>
+        <li>"그물섬" 게임에서는 많이 아낀 마을이 잘살았습니다. 두 게임의 결과는 서로 모순일까요?</li>
+      </ul>
+    </div></details>
+
+    <details><summary>용어 풀이</summary><div class="body">
+      <dl>
+        <dt>절약의 역설</dt><dd>한 사람이 아끼면 그 사람은 부유해지지만, 모두가 한꺼번에 아끼면 소득이 줄어 사회 전체의 저축이 늘지 않거나 오히려 줄어드는 현상(Keynes 1936).</dd>
+        <dt>구성의 오류</dt><dd>한 사람에게 맞는 것이 모두에게도 맞을 것이라고 생각하는 잘못. 공연장에서 한 사람이 일어서면 잘 보이지만, 모두 일어서면 아무도 더 잘 보이지 않습니다.</dd>
+        <dt>총수요</dt><dd>한 사회에서 사람들, 기업, 정부, 외국이 사려는 물건의 합. 이것이 줄면 만들어도 팔리지 않으니 일감이 줄어듭니다.</dd>
+        <dt>투자</dt><dd>앞으로 더 많이 만들기 위해 도구, 기계, 공장(이 게임에서는 그물)을 새로 만드는 것.</dd>
+        <dt>대부자금</dt><dd>저축한 돈이 은행을 거쳐 투자하려는 사람에게 빌려지는 돈. 이자율이 저축과 투자를 맞춘다고 보는 생각입니다.</dd>
+        <dt>유동성 함정</dt><dd>이자율이 0%에 가까워 더 내릴 수 없어서, 저축이 늘어도 투자가 늘지 않는 상태(Krugman 1998).</dd>
+        <dt>재정 정책</dt><dd>정부가 지출이나 세금을 바꿔 경기를 조절하는 것.</dd>
+      </dl>
+    </div></details>
+
+    <details><summary>선생님께: 수업에서 쓰는 팁</summary><div class="body">
+      <ul>
+        <li><b>"그물섬" 다음에:</b> 그물섬에서 "저축 = 그물 = 부"를 배운 뒤 이 게임을 하면, 저축이 투자로 이어질 때와 그렇지 않을 때의 차이가 선명해집니다.</li>
+        <li><b>몸으로 해 보기:</b> 학생 다섯 명이 원으로 서서 가짜 돈을 옆 사람에게 사고팔게 하다가, 모두 절반씩 주머니에 넣게 하면 돈이 도는 양이 줄어드는 것을 볼 수 있습니다.</li>
+        <li><b>섬 전체 저축 그래프에 주목:</b> 항아리섬은 저축률을 두 배로 올렸는데 섬 전체 저축은 늘지 않습니다. 이 그래프가 이 게임의 핵심입니다.</li>
+        <li><b>기간 바꾸기:</b> "6~15년째만"으로 하면, 아끼기를 그만둔 뒤에도 항아리섬의 그물이 줄어든 채 남아 회복이 느린 것을 볼 수 있습니다.</li>
+      </ul>
+    </div></details>
+  </div>
+</section>
+
+<footer>
+  모형은 Keynes(1936)의 소비 함수와 승수, Samuelson(1948)이 교과서에 소개한 절약의 역설, Solow(1956)의 자본 축적과 대부자금 시장을 바탕으로 교육용으로 단순화했습니다. 계수는 결론이 드러나도록 맞춘 값이며 실제 수치를 예측하지 않습니다. 논문 요약의 서지 정보는 수업 전에 원문과 대조해 주세요. 프로토타입 v0.1.<br>
+  이 시뮬레이션은 Claude(Anthropic)로 작성했습니다. 문의: <a href="mailto:peteryksong@gmail.com">peteryksong@gmail.com</a>
+</footer>
+</div>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+/* ================= 1. 시뮬레이션 (model/sim.py 와 같은 모형) ================= */
+const N=20,CMIN=6,S0=.2,K0=100,DELTA=.10,ALPHA=.3,Y0=200,X0=6,ACC=2,PULL=.5,GOV=.5,NOISE=.05,START=5,YEARS=30;
+const IDS=['usual','alone','jar','bank'];
+const rng=seed=>{let a=(seed>>>0)||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const gauss=r=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())};
+const S_START=Y0-N*(CMIN+(1-S0)*(Y0/N-CMIN));
+function newWorld(p){
+  const V={};
+  for(const k of IDS)V[k]={K:K0,Y:Y0,W:Array(N).fill(0),debt:0,flags:{},hist:[{Y:Y0,y:Y0/N,use:1,cap:Y0,K:K0,I:DELTA*K0,S:S_START,G:0,debt:0,short:0,me:0,others:0,eat:CMIN+(1-S0)*(Y0/N-CMIN)}]};
+  return {p,year:0,rnd:rng(p.seed*7919+13),V,news:[]};
+}
+const saving=w=>w.year>START&&(!w.p.len||w.year<=START+w.p.len);
+function rate(w,k,i){return (!saving(w)||k==='usual'||(k==='alone'&&i!==0))?S0:w.p.s1}
+function step(w){
+  w.year++;w.news=[];
+  const X=X0*Math.max(.5,1+gauss(w.rnd)*NOISE);
+  for(const k of IDS){
+    const v=w.V[k],cap=Y0*Math.pow(v.K/K0,ALPHA),yPrev=v.Y/N,last=v.hist[v.hist.length-1];
+    // consumption: what you must eat, plus the part of last year's surplus you do not save
+    const C=Array.from({length:N},(_,i)=>CMIN+(1-rate(w,k,i))*Math.max(0,yPrev-CMIN)),sumC=C.reduce((a,b)=>a+b,0);
+    let Y,I,G=0,D=cap;
+    if(k==='bank'){
+      // the bank lends every saved fish to the net workshop, cutting its interest rate as far as it must:
+      // spending always matches what the boats can catch (loanable funds)
+      Y=cap;I=Y-sumC-X;
+    } else {
+      // the workshop replaces worn nets only as far as boats are busy, and adds nets when fish ran short
+      I=DELTA*v.K*Math.pow(last.use,ACC)+PULL*last.short;
+      if(w.p.gov)G=GOV*Math.max(0,last.cap-last.Y);
+      D=sumC+I+X+G;Y=Math.min(cap,D);
+    }
+    v.debt+=G;const y=Y/N;
+    for(let i=0;i<N;i++)v.W[i]=Math.max(0,v.W[i]+y-C[i]); // what is not eaten is saved; short households eat from savings
+    v.K=(1-DELTA)*v.K+Math.max(0,I);v.Y=Y;
+    v.hist.push({Y,y,use:Y/cap,cap,K:v.K,I,S:Y-sumC,G,debt:v.debt,short:Math.max(0,D-cap),me:v.W[0],others:v.W.slice(1).reduce((a,b)=>a+b,0)/(N-1),eat:sumC/N});
+  }
+}
+
+/* ================= 2. 섬 정보와 논문 카드 ================= */
+const NAMES={usual:'보통섬',alone:'나홀로섬',jar:'항아리섬',bank:'은행섬'};
+const INFO={
+ usual:{rule:'평소대로 남는 고기의 20%를 아낀다',
+  title:'내 지출은 남의 소득',cite:'Keynes, J. M. (1936). The General Theory of Employment, Interest and Money. Macmillan.',
+  claim:'Keynes는 사람들이 소득의 일부를 쓰고 일부를 아끼며, 한 사람이 쓴 돈은 다른 사람의 소득이 된다고 강조했다. 그래서 사회 전체의 소득은 사람들, 기업, 정부, 외국이 얼마나 사려 하느냐(총수요)에 따라 정해질 수 있다.',
+  here:'30년 내내 먹고 남는 고기의 20%를 아낀다. 다른 세 섬과 비교하는 기준선이다.',
+  limit:'이웃 섬이 사 가는 양이 해마다 조금씩 달라지는 것 말고는 아무 일도 일어나지 않는다.',
+  ask:'보통섬이 30년 동안 모은 저축은 어디에 쓰였을까?'},
+ alone:{rule:'"나"만 새 저축률로 아낀다',
+  title:'구성의 오류',cite:'Samuelson, P. A. (1948). Economics: An Introductory Analysis. McGraw-Hill.',
+  claim:'Samuelson은 경제학 교과서에서 "한 사람에게 옳은 것이 모두에게도 옳다"고 여기는 구성의 오류를 소개하며, 절약의 역설을 대표적인 예로 들었다. 한 집이 아끼면 그 집은 분명히 부유해진다. 섬 전체에 미치는 영향은 아주 작다.',
+  here:'6년째부터 왼쪽 첫 집("나")만 새 저축률로 아낀다. 나머지 열아홉 집은 20% 그대로다. 그래프의 "나와 이웃의 저축"에서 나와 이웃을 비교할 수 있다.',
+  limit:'"나"도 섬의 소득을 똑같이 나눠 받으므로, 내가 덜 쓴 만큼 섬 소득이 아주 조금 줄어 나에게도 돌아온다.',
+  ask:'나홀로섬의 "나"에게 좋은 선택을 열아홉 이웃이 모두 따라 하면 어떻게 될까? 항아리섬을 보자.'},
+ jar:{rule:'모두 아끼고, 아낀 돈은 항아리에',
+  title:'절약의 역설',cite:'Keynes, J. M. (1936). The General Theory. · Mandeville, B. (1714). The Fable of the Bees. · Krugman, P. (1998). It\'s Baaack: Japan\'s Slump and the Return of the Liquidity Trap. Brookings Papers on Economic Activity, 1998(2).',
+  claim:'모두가 한꺼번에 덜 쓰면 가게의 매출, 곧 누군가의 소득이 준다. 소득이 줄면 아낄 수 있는 돈도 줄어서, 사회 전체의 저축은 늘지 않거나 오히려 줄 수 있다. 아낀 돈이 투자로 이어지지 않을 때 이런 일이 생긴다. Krugman은 이자율이 0%에 가까워 더 내릴 수 없을 때 이런 상황이 현실이 된다고 보였다.',
+  here:'6년째부터 모든 집이 새 저축률로 아끼고, 아낀 돈을 항아리에 묻어 둔다. 사 먹는 고기가 줄어 배가 쉬고, 배가 놀면 그물 공방도 주문을 줄인다.',
+  limit:'현실에서는 고기값이 내리거나 은행이 일부를 빌려주어, 이렇게 극단적이지는 않을 수 있다.',
+  ask:'항아리섬은 저축률을 올렸는데 섬 전체 저축은 늘었을까? "섬 전체 저축" 그래프를 보자.'},
+ bank:{rule:'모두 아끼고, 은행이 그물 공방에 빌려준다',
+  title:'저축은 투자가 된다',cite:'Solow, R. M. (1956). A Contribution to the Theory of Economic Growth. Quarterly Journal of Economics, 70(1). · 고전학파의 대부자금설',
+  claim:'고전학파 경제학은 아낀 돈이 은행을 거쳐 투자하려는 사람에게 빌려지고, 이자율이 오르내리며 저축과 투자를 맞춘다고 보았다. Solow는 저축률이 높은 나라가 자본을 더 많이 쌓아 오래도록 더 많이 만든다고 보였다.',
+  here:'6년째부터 모든 집이 새 저축률로 아끼고, 은행에 맡긴다. 은행은 이자율을 필요한 만큼 낮춰서라도 모두 그물 공방에 빌려준다. 사람들이 덜 사 먹는 만큼 공방이 고기를 써서 그물을 더 만든다. 그래서 배는 쉬지 않고, 그물이 늘어 섬이 잡을 수 있는 고기도 는다.',
+  limit:'현실에서는 공방이 빌리려 하지 않거나 이자율을 0% 아래로 내리기 어려워, 이렇게 매끄럽게 되지 않을 수 있다. 처음 몇 해 동안 쉬는 배가 생기는 것이 보통이다.',
+  ask:'은행섬 사람들은 항아리섬 사람들과 같은 저축률로 아꼈다. 무엇이 달랐을까?'}
+};
+const colorOf=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const f1=x=>(Math.round(x*10)/10).toFixed(1);
+
+$('cards').innerHTML=IDS.map(k=>`<div class="card" style="--c:var(--${k})">
+ <div class="hd"><span class="dot"></span><span class="nm">${NAMES[k]}</span>
+ <button class="paper" data-k="${k}" aria-label="${NAMES[k]} 근거 논문 보기"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h6M8 12h6"/></svg><span>논문</span></button></div>
+ <div class="rule">${INFO[k].rule}</div>
+ <div class="stats"><span>한 집 소득</span><b id="y-${k}">10.0</b><span>일감</span><b id="u-${k}">100%</b><span>섬 저축</span><b id="s-${k}">16</b><span>배</span><b id="k-${k}">10척</b></div>
+ <div class="state" id="x-${k}"></div></div>`).join('');
+function openPaper(k){
+  const I=INFO[k];$('sheet').style.setProperty('--c',`var(--${k})`);
+  $('sheet').innerHTML=`<button class="close" id="mclose" aria-label="닫기">×</button><h3 id="mt">${NAMES[k]}: ${I.title}</h3><p class="cite">${esc(I.cite)}</p>
+  <h4>핵심 주장</h4><p>${I.claim}</p><h4>이 섬에 옮긴 방식</h4><p>${I.here}</p><h4>한계</h4><p>${I.limit}</p><h4>생각해 보기</h4><p>${I.ask}</p>`;
+  $('modal').classList.add('on');$('mclose').focus();$('mclose').onclick=closePaper;
+}
+function closePaper(){$('modal').classList.remove('on')}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closePaper()});
+document.querySelectorAll('.paper').forEach(b=>b.addEventListener('click',()=>openPaper(b.dataset.k)));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closePaper();
+  if(['INPUT','TEXTAREA'].includes(e.target.tagName)||$('modal').classList.contains('on'))return;
+  if(e.code==='Space'){e.preventDefault();togglePlay()}
+  if(e.key==='ArrowRight'){e.preventDefault();advance()}
+});
+
+/* ================= 3. 상태와 진행 ================= */
+const S={speed:1,playing:false,acc:0,metric:'y',anim:0,len:0,seen:{}};
+let W;
+const params=()=>({s1:+$('s1').value,len:S.len,gov:$('gov').checked,seed:Math.max(1,parseInt($('seed').value,10)||1)});
+const queue=[];let bannerBusy=false;
+function notify(t,bad){queue.push({t,bad});while(queue.length>2)queue.shift();if(!bannerBusy)nextBanner()}
+function nextBanner(){const m=queue.shift(),b=$('banner');if(!m){bannerBusy=false;b.classList.remove('on');return}
+  bannerBusy=true;b.textContent=m.t;b.classList.toggle('bad',!!m.bad);b.classList.add('on');setTimeout(()=>{b.classList.remove('on');setTimeout(nextBanner,260)},1900/Math.max(1,S.speed*.7))}
+function checkNews(){
+  const y=W.year,pc=Math.round(W.p.s1*100);
+  if(y===START+1)notify(`${y}년째: 사람들이 남는 고기의 ${pc}%를 아끼기 시작했습니다`);
+  if(W.p.len&&y===START+W.p.len+1)notify(`${y}년째: 아끼기를 멈추고 다시 20%만 아낍니다`);
+  const J=W.V.jar,jl=J.hist[J.hist.length-1],A=W.V.alone,al=A.hist[A.hist.length-1];
+  if(!J.flags.idle&&jl.use<.9){J.flags.idle=1;notify(`${NAMES.jar}: 고기가 덜 팔려 배 ${Math.round((1-jl.use)*10)}척이 쉬고 있습니다`,1)}
+  if(!J.flags.s&&y>=START+3&&jl.S<=W.V.jar.hist[START].S){J.flags.s=1;notify(`${NAMES.jar}: 더 아끼는데 섬 전체 저축은 오히려 줄었습니다`,1)}
+  if(!A.flags.me&&al.me>=2*al.others&&al.others>0){A.flags.me=1;notify(`${NAMES.alone}: "나"의 저축이 이웃의 두 배가 됐습니다`)}
+  const B=W.V.bank,bl=B.hist[B.hist.length-1];
+  if(!B.flags.k&&bl.cap>=Y0*1.3){B.flags.k=1;notify(`${NAMES.bank}: 저축이 그물이 되어 배가 3척 늘었습니다`)}
+}
+function reset(){
+  W=newWorld(params());S.playing=false;S.acc=0;S.anim=0;$('play').textContent='재생';queue.length=0;
+  updateUI();if(guideReady){guideCheck();if(GS.step===0)renderGuide()}
+}
+function advance(){
+  if(W.year>=YEARS)return;
+  step(W);S.anim=0;checkNews();updateUI();guideCheck();
+  if(W.year>=YEARS){S.playing=false;$('play').textContent='재생';notify(`${YEARS}년 끝! 아래 그래프와 표를 비교해 보세요`)}
+}
+function togglePlay(){if(W.year>=YEARS)reset();S.playing=!S.playing;$('play').textContent=S.playing?'일시정지':'재생'}
+$('play').onclick=togglePlay;$('one').onclick=()=>{S.playing=false;$('play').textContent='재생';advance()};
+$('reset').onclick=reset;
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('s1').addEventListener('input',()=>{$('s1O').textContent=Math.round(+$('s1').value*100)+'%';reset()});
+document.querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{S.len=+b.dataset.len;document.querySelectorAll('[data-len]').forEach(x=>x.setAttribute('aria-pressed',x===b));reset()});
+$('gov').addEventListener('change',reset);
+$('seed').addEventListener('change',reset);
+$('newseed').onclick=()=>{$('seed').value=1+Math.floor(Math.random()*9999);reset()};
+
+function updateUI(){
+  $('year').textContent=W.year+'년째';
+  for(const k of IDS){const v=W.V[k],q=v.hist[v.hist.length-1];
+    $('y-'+k).textContent=f1(q.y)+'마리';$('u-'+k).textContent=Math.round(q.use*100)+'%';$('s-'+k).textContent=f1(q.S)+'마리';$('k-'+k).textContent=Math.round(q.cap/Y0*10)+'척';
+    let st='';
+    if(W.year===0)st='';
+    else if(k==='alone')st=`"나"의 저축 ${f1(q.me)} · 이웃 평균 ${f1(q.others)}`;
+    else if(k!=='bank'&&q.use<.995)st=`쉬는 배 ${Math.round((1-q.use)*10)}척`+(q.G>.05?` · 정부가 ${f1(q.G)}마리 삼`:'');
+    else if(k==='bank'&&saving(W))st=`은행이 공방에 ${f1(q.I)}마리 빌려줌`;
+    $('x-'+k).textContent=st;
+  }
+  drawLive();renderSum();
+}
+
+/* ================= 4. 섬 그림 (2D) ================= */
+const cv=$('cv');let CW=0,CH=0,ctx=null;
+function sizeStage(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);CW=r.width;CH=r.height}
+new ResizeObserver(sizeStage).observe($('view'));sizeStage();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function boat(x,y,s,busy){ctx.fillStyle=busy?'#6b4a2b':'#8f969c';ctx.beginPath();ctx.moveTo(x-s*.6,y);ctx.lineTo(x+s*.6,y);ctx.lineTo(x+s*.42,y+s*.32);ctx.lineTo(x-s*.42,y+s*.32);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=busy?'#fff':'#c9ced2';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-s*.8);ctx.stroke();
+  ctx.fillStyle=busy?'rgba(255,255,255,.9)':'rgba(200,205,210,.8)';ctx.beginPath();ctx.moveTo(x+1,y-s*.78);ctx.lineTo(x+s*.45,y-s*.2);ctx.lineTo(x+1,y-s*.2);ctx.closePath();ctx.fill()}
+function drawStage(t){
+  if(!ctx)return;ctx.clearRect(0,0,CW,CH);
+  const top=CW<760?36:44,ph=(CH-top)/4,prog=Math.min(1,S.anim);
+  // a common scale for savings jars, so islands can be compared
+  const wmax=Math.max(20,...IDS.flatMap(k=>W.V[k].W));
+  IDS.forEach((k,idx)=>{
+    const v=W.V[k],q=v.hist[v.hist.length-1],y0=top+idx*ph,col=colorOf(k);
+    ctx.save();ctx.beginPath();ctx.rect(0,y0,CW,ph);ctx.clip();
+    const ix=CW*.24,iw=CW*.6,iy=y0+ph*.3,ih=ph*.64;
+    // harbour: one boat per 10% of what the island could catch at the start
+    // boats in two rows of up to eight; busy ones rock out to sea, idle ones sit grey at the pier
+    const nb=Math.max(1,Math.min(32,Math.round(q.cap/Y0*10))),hx0=CW*.02,hw=CW*.2,bs=Math.max(6,Math.min(16,ph*(nb>24?.085:nb>16?.11:.15),hw/9));
+    for(let b=0;b<nb;b++){const isB=b<Math.round(q.use*nb),col_=b%8,row=Math.floor(b/8);
+      let bx=hx0+bs*.7+col_*(hw-bs)/7.5,by=y0+ph*.55+row*bs*1.25;
+      if(isB){const ph_=reduce?.5:(t/3000+b*.29)%1;bx+=Math.sin(ph_*2*Math.PI)*bs*.25;by-=bs*.35+Math.sin(ph_*Math.PI)*bs*.3}
+      boat(bx,by,bs,isB)}
+    ctx.fillStyle='rgba(110,80,50,.8)';ctx.fillRect(hx0,y0+ph*.55+bs*.45+Math.floor((nb-1)/8)*bs*1.25,hw,3);
+    // island with houses and savings jars
+    ctx.fillStyle='#e7d39b';rr(ix,iy,iw,ih,Math.min(ih*.45,28));ctx.fill();
+    ctx.fillStyle='#7fbf5a';rr(ix+8,iy+ih*.18,iw-16,ih*.72,Math.min(ih*.35,22));ctx.fill();
+    const hwid=(iw-24)/N,hsz=Math.max(6,Math.min(20,hwid*.55,ih*.28)),hy=iy+ih*.42;
+    for(let i=0;i<N;i++){
+      const hx=ix+12+hwid*(i+.5),me=k==='alone'&&i===0,sv=rate(W,k,i)>S0;
+      ctx.fillStyle='#f4e6cb';ctx.fillRect(hx-hsz*.42,hy-hsz*.1,hsz*.84,hsz*.55);
+      ctx.fillStyle=me?'#ff7a1a':sv?col:'#c9a36a';ctx.beginPath();ctx.moveTo(hx-hsz*.56,hy-hsz*.05);ctx.lineTo(hx,hy-hsz*.58);ctx.lineTo(hx+hsz*.56,hy-hsz*.05);ctx.closePath();ctx.fill();
+      if(me){ctx.fillStyle='#fff';ctx.font=`${Math.max(9,Math.round(hsz*.55))}px Jua, sans-serif`;ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('나',hx,hy-hsz*.62)}
+      // jar (or bankbook on the bank island) sized by this household's savings
+      const lv=Math.sqrt(v.W[i]/wmax),jh=hsz*(.15+.95*lv),jw=hsz*.5,jy=hy+hsz*.55;
+      ctx.fillStyle=k==='bank'?'#2e7d5b':'#8a5a2a';rr(hx-jw/2,jy,jw,jh,Math.min(4,jw/3));ctx.fill();
+      if(k!=='bank'){ctx.fillStyle='#6b4420';ctx.fillRect(hx-jw*.35,jy-2,jw*.7,3)}
+    }
+    // right side: workshop (and bank, government)
+    const rx=ix+iw+CW*.015,rw=CW-rx-8,bh=Math.min(ph*.42,40),by=y0+ph*.5;
+    ctx.fillStyle='#d9c7a3';ctx.fillRect(rx,by,Math.min(rw*.45,60),bh*.75);ctx.fillStyle='#6d4c41';ctx.beginPath();ctx.moveTo(rx-3,by);ctx.lineTo(rx+Math.min(rw*.45,60)/2,by-bh*.35);ctx.lineTo(rx+Math.min(rw*.45,60)+3,by);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='11px "Noto Sans KR", sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
+    ctx.fillText('그물 공방',rx,by+bh*.78);
+    // nets made this year
+    const nets=Math.max(0,Math.min(12,Math.round(q.I/3)));ctx.fillStyle='#1d3557';
+    for(let j=0;j<nets;j++)ctx.fillRect(rx+Math.min(rw*.45,60)+6+(j%4)*8,by+bh*.75-8-Math.floor(j/4)*8,6,6);
+    if(k==='bank'){const bx=rx+Math.min(rw*.45,60)+40;ctx.fillStyle='#e8f5ee';ctx.fillRect(bx,by-bh*.1,Math.min(rw*.4,48),bh*.85);ctx.fillStyle='#17a673';ctx.fillRect(bx-3,by-bh*.25,Math.min(rw*.4,48)+6,bh*.18);ctx.fillStyle='#fff';ctx.fillText('은행',bx+2,by+bh*.78);
+      if(saving(W)&&prog<1){ctx.fillStyle='#f4c430';for(let c=0;c<3;c++){const pp=(prog+c*.3)%1;ctx.beginPath();ctx.arc(bx-(bx-rx-20)*pp,by+bh*.2-Math.sin(pp*Math.PI)*10,4,0,7);ctx.fill()}}}
+    if(q.G>.05){const gx=rx+Math.min(rw*.45,60)+40;ctx.fillStyle='#f1f1f1';ctx.fillRect(gx,by-bh*.1,Math.min(rw*.4,48),bh*.85);ctx.fillStyle='#455a64';ctx.fillRect(gx-3,by-bh*.25,Math.min(rw*.4,48)+6,bh*.18);ctx.fillStyle='#fff';ctx.fillText('정부',gx+2,by+bh*.78)}
+    // name tag and income
+    ctx.font=`${CW<760?14:18}px Jua, "Noto Sans KR", sans-serif`;ctx.textAlign='left';ctx.textBaseline='middle';
+    const tw=ctx.measureText(NAMES[k]).width+16;ctx.fillStyle=col;rr(8,y0+5,tw,24,10);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(NAMES[k],16,y0+17.5);
+    ctx.font='12px "Noto Sans KR", sans-serif';ctx.fillStyle='rgba(255,255,255,.92)';ctx.fillText(`한 집 소득 ${f1(q.y)}마리 · 배 ${Math.round(q.use*nb)}/${nb}척 일함`,tw+16,y0+17.5);
+    ctx.restore();
+  });
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(S.playing){S.acc+=dt*S.speed;while(S.acc>=.9&&S.playing){S.acc-=.9;advance()}}
+  S.anim+=dt*1.2*Math.max(1,S.speed*.8);drawStage(now);requestAnimationFrame(frame);
+}
+
+/* ================= 5. 그래프와 표 ================= */
+function setupCanvas(c){const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=Math.max(1,r.width*d);c.height=Math.max(1,r.height*d);const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return {x,w:r.width,h:r.height}}
+function axes(x,w,h,ymin,ymax,unit,xmax){
+  const L=50,R=20,T=12,B=26,ink=getComputedStyle(document.body).color;
+  x.strokeStyle='rgba(128,128,128,.25)';x.fillStyle=ink;x.font='12px "Noto Sans KR",sans-serif';x.lineWidth=1;
+  for(let i=0;i<=4;i++){const yy=T+(h-T-B)*(1-i/4);x.beginPath();x.moveTo(L,yy);x.lineTo(w-R,yy);x.stroke();x.textAlign='right';const val=ymin+(ymax-ymin)*i/4;x.fillText((Math.abs(ymax-ymin)<20?val.toFixed(1):Math.round(val))+unit,L-6,yy+4)}
+  x.textAlign='center';for(let i=0;i<=xmax;i+=5)x.fillText(i+'년',L+(w-L-R)*i/xmax,h-8);
+  return {X:t=>L+(w-L-R)*t/xmax,Y:v=>T+(h-T-B)*(1-Math.max(0,Math.min(1,(v-ymin)/(ymax-ymin))))};
+}
+const MLAB={
+ y:['한 집 소득','',q=>q.y,'한 집이 한 해에 번 고기(마리). 섬이 판 고기를 20집이 똑같이 나눈 값입니다.'],
+ use:['일감','%',q=>q.use*100,'섬의 배가 잡을 수 있는 고기 중 실제로 팔려서 잡은 비율. 100%보다 낮으면 그만큼 배가 쉽니다.'],
+ S:['섬 전체 저축','',q=>q.S,'그해 섬 사람들이 아낀 고기를 모두 더한 값입니다. 저축률을 올린 섬에서 이 값이 정말 늘었는지 보세요.'],
+ K:['배','척',q=>q.cap/Y0*10,'섬이 고기를 잡을 수 있는 능력을 배 수로 나타낸 값. 처음은 10척입니다. 그물 공방이 그물을 많이 만들수록 늘고, 덜 만들면 낡아서 줄어듭니다. 그물이 많아질수록 배가 늘어나는 속도는 느려집니다.'],
+ me:['나와 이웃의 저축','',null,'나홀로섬의 "나"(진한 선)와 이웃 열아홉 집 평균(점선)의 모아 둔 저축. 다른 섬은 한 집 평균입니다.'],
+ debt:['정부 빚','',q=>q.debt,'정부 지출을 켰을 때 정부가 쌓은 빚(고기 몇 마리어치)입니다.']};
+function drawLive(){
+  const c=$('ch1'),{x,w,h}=setupCanvas(c);x.clearRect(0,0,w,h);
+  const m=S.metric,[,unit,get,note]=MLAB[m];
+  const series=[];
+  if(m==='me'){for(const k of IDS){if(k==='alone'){series.push({k,a:W.V[k].hist.map(q=>q.me)});series.push({k,a:W.V[k].hist.map(q=>q.others),dash:1})}else series.push({k,a:W.V[k].hist.map(q=>(q.me+q.others*(N-1))/N)})}}
+  else for(const k of IDS)series.push({k,a:W.V[k].hist.map(get)});
+  const all=series.flatMap(s=>s.a);let ymin=0,ymax=Math.max(1,...all)*1.1;
+  if(m==='y'){ymin=Math.floor(Math.min(6,...all));ymax=Math.max(12,...all)*1.05}
+  if(m==='use'){ymin=Math.min(60,Math.floor(Math.min(...all)/10)*10);ymax=100}
+  if(m==='K'){ymin=Math.floor(Math.min(6,...all))}
+  const {X,Y}=axes(x,w,h,ymin,ymax,unit,YEARS);
+  // the year saving starts (and stops)
+  const mark=(yr,lab)=>{x.strokeStyle='rgba(200,60,20,.6)';x.setLineDash([3,3]);x.beginPath();x.moveTo(X(yr),Y(ymax));x.lineTo(X(yr),Y(ymin));x.stroke();x.setLineDash([]);x.fillStyle='rgba(200,60,20,.9)';x.textAlign='left';x.fillText(lab,X(yr)+4,Y(ymax)+12)};
+  mark(START+.5,'아끼기 시작');if(W.p.len)mark(START+W.p.len+.5,'멈춤');
+  for(const s of series){x.strokeStyle=colorOf(s.k);x.lineWidth=s.dash?2:2.5;if(s.dash)x.setLineDash([6,4]);x.beginPath();s.a.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();x.setLineDash([])}
+  $('mnote').textContent=note;
+  $('lg1').innerHTML=IDS.map(k=>`<span style="--c:var(--${k})">${NAMES[k]}${m==='me'&&k==='alone'?' "나"':''}</span>`).join('')+(m==='me'?`<span class="dash" style="--c:var(--alone)">${NAMES.alone} 이웃 평균</span>`:'');
+}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.metric=b.dataset.m;S.seen[b.dataset.m]=1;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawLive();guideCheck()});
+function renderSum(){
+  const y=W.year;if(y<=START){$('sum').innerHTML=`<caption class="note" style="text-align:left;caption-side:bottom;padding-top:6px">${START+1}년째부터 섬마다 달라집니다. 그때부터 이 표에 "아끼기 전(${START}년째)"과 지금이 비교됩니다.</caption>`;return}
+  const d=(a,b,dec)=>{const r=b-a,c=Math.abs(r)<(dec?.05:.5)?'':r>0?'up':'down';return `${dec?f1(b):Math.round(b)} <span class="${c}">(${r>=0?'+':''}${dec?f1(r):Math.round(r)})</span>`};
+  $('sum').innerHTML=`<caption class="note" style="text-align:left;caption-side:bottom;padding-top:6px">괄호 안은 아끼기 전(${START}년째)과 비교한 변화입니다.</caption><thead><tr><th>섬</th><th>한 집 소득</th><th>일감</th><th>섬 전체 저축</th><th>배</th><th>한 집이 모은 저축</th></tr></thead><tbody>`+IDS.map(k=>{const h=W.V[k].hist,a=h[START],b=h[y];
+    return `<tr style="--c:var(--${k})"><td>${NAMES[k]}</td><td>${d(a.y,b.y,1)}</td><td>${Math.round(b.use*100)}%</td><td>${d(a.S,b.S,1)}</td><td>${d(a.cap/Y0*10,b.cap/Y0*10,1)}척</td><td>${k==='alone'?`나 ${f1(b.me)} · 이웃 ${f1(b.others)}`:f1((b.me+b.others*(N-1))/N)}</td></tr>`}).join('')+'</tbody>';
+}
+
+/* ================= 6. 가설 카드와 단계별 안내 ================= */
+var guideReady=false;
+const GS={step:0,hyp:{total:'',rich:'',why:''},note:'',done:[],fold:false};
+const GKEY='thrift-guide-v1';
+try{Object.assign(GS,JSON.parse(localStorage.getItem(GKEY)||'{}'))}catch(e){}
+const gsave=()=>{try{localStorage.setItem(GKEY,JSON.stringify(GS))}catch(e){}};
+const STEPS=['가설 세우기','나 혼자 아끼기','모두 아끼기','은행과 정부','정리'],LAST=STEPS.length-1;
+const TOT={up:'늘어난다',same:'그대로다',down:'줄어든다'};
+const CMP=15; // the year the hypothesis is checked
+function gDone(i){
+  if(i===0)return !!(GS.hyp.total&&GS.hyp.rich);
+  if(i===1)return W.year>=YEARS&&!!S.seen.me;
+  if(i===2)return W.year>=YEARS&&!!S.seen.S;
+  if(i===3)return W.year>=YEARS&&W.p.gov;
+  if(i===4)return GS.note.trim().length>0;
+}
+function truth(){
+  const J=W.V.jar.hist,a=J[START].S,b=J.slice(START+1,CMP+1).reduce((s,q)=>s+q.S,0)/(CMP-START);
+  const tot=b>a*1.03?'up':b<a*.97?'down':'same';
+  const rich=[...IDS].sort((p,q)=>W.V[q].hist[CMP].y-W.V[p].hist[CMP].y)[0];
+  return {tot,a,b,rich};
+}
+function hypCard(){
+  const h=GS.hyp;if(!h.total)return '<div class="hcard"><h4>내 가설</h4><p>아직 가설을 세우지 않았습니다. 1번 단계에서 먼저 예측해 보세요.</p></div>';
+  let res='<p class="note">'+CMP+'년째까지 돌리면 여기에서 결과와 비교됩니다.</p>';
+  if(W.year>=CMP){const t=truth();
+    res=`<p>${NAMES.jar} 전체 저축: 내 예측 <b>${TOT[h.total]}</b> → 결과 <b>${TOT[t.tot]}</b> (아끼기 전 ${f1(t.a)}마리 → 6~${CMP}년째 평균 ${f1(t.b)}마리) <span class="${h.total===t.tot?'ok':'no'}">${h.total===t.tot?'맞음':'다름'}</span></p>
+      <p>${CMP}년째 한 집 소득이 가장 높은 섬: 내 예측 <b>${NAMES[h.rich]}</b> → 결과 <b>${NAMES[t.rich]}</b> (${f1(W.V[t.rich].hist[CMP].y)}마리) <span class="${h.rich===t.rich?'ok':'no'}">${h.rich===t.rich?'맞음':'다름'}</span></p>
+      <p class="note">새 저축률 ${Math.round(W.p.s1*100)}%${W.p.gov?', 정부 지출 켬':''}${W.p.len?', 6~15년째만 아낌':''}(으)로 돌린 지금 판의 결과입니다.</p>`}
+  return `<div class="hcard"><h4>내 가설</h4><p>${NAMES.jar} 전체 저축은 <b>${TOT[h.total]}</b> · ${CMP}년째 가장 잘사는 섬은 <b>${NAMES[h.rich]}</b></p>${h.why?`<p>이유: ${esc(h.why)}</p>`:''}${res}</div>`;
+}
+function gStatus(i){
+  if(i===1)return `진행: <b>${W.year} / ${YEARS}년</b> · "나와 이웃의 저축" 그래프 ${S.seen.me?'<b>봤음</b>':'아직 안 봄'}`;
+  if(i===2)return `진행: <b>${W.year} / ${YEARS}년</b> · "섬 전체 저축" 그래프 ${S.seen.S?'<b>봤음</b>':'아직 안 봄'}`;
+  if(i===3)return `정부 지출: <b>${W.p.gov?'켬':'끔'}</b> · 진행: <b>${W.year} / ${YEARS}년</b>`;
+  return '';
+}
+function renderGuide(){
+  $('gsteps').innerHTML=STEPS.map((t,i)=>`<li><button data-g="${i}" class="${GS.done.includes(i)?'done':''}" ${GS.step===i?'aria-current="step"':''}><span class="n">${i+1}</span>${t}</button></li>`).join('');
+  $('guide').classList.toggle('fold',GS.fold);$('gfold').textContent=GS.fold?'펼치기':'접기';$('gfold').setAttribute('aria-expanded',!GS.fold);
+  const i=Math.min(GS.step,LAST),nxt=i<LAST?`<div class="row"><button class="btn main" data-gnext ${GS.done.includes(i)?'':'disabled'}>다음 단계</button>${GS.done.includes(i)?'':'<span class="note">이 단계를 마치면 눌러집니다</span>'}</div>`:'';
+  let h='';
+  if(i===0)h=`<p class="gtask">6년째부터 ${NAMES.jar}과 ${NAMES.bank}의 모든 집이 먹고 남는 고기의 20%가 아니라 ${Math.round(W.p.s1*100)}%를 아끼기 시작합니다(설정 칸의 "새 저축률").</p>
+    <p class="gq"><b>질문 1.</b> ${NAMES.jar}이 한 해에 모으는 저축을 모두 더하면 어떻게 될까요?</p>
+    <div class="pick" role="group">${Object.entries(TOT).map(([key,l])=>`<button data-q="total" data-k="${key}" aria-pressed="${GS.hyp.total===key}">${l}</button>`).join('')}</div>
+    <p class="gq"><b>질문 2.</b> ${CMP}년째에 한 집 소득이 가장 높을 섬은?</p>
+    <div class="pick" role="group">${IDS.map(k=>`<button class="isl" data-q="rich" data-k="${k}" style="--c:var(--${k})" aria-pressed="${GS.hyp.rich===k}">${NAMES[k]}</button>`).join('')}</div>
+    <label class="gq" for="gwhy"><b>이유</b> (한 줄)</label><input class="gin" id="gwhy" maxlength="120" placeholder="예: 다들 두 배로 아끼니 저축도 두 배가 될 것 같아서" value="${esc(GS.hyp.why)}">
+    <p class="note">섬 카드의 논문 버튼을 누르면 섬마다의 규칙을 읽을 수 있습니다.</p>`;
+  if(i===1)h=`<p class="gtask">먼저 한 집만 아끼면 어떻게 되는지 봅니다. 30년을 돌리고, 아래 그래프에서 <b>나와 이웃의 저축</b>을 눌러 보세요.</p>
+    <div class="row"><button class="btn main" data-gdo="play">재생</button><button class="btn" data-gdo="me">"나와 이웃의 저축" 그래프 보기</button></div>
+    <p class="gst" id="gstat">${gStatus(1)}</p>
+    <p class="gq"><b>관찰.</b> ${NAMES.alone}의 "나"(주황 지붕)는 이웃보다 얼마나 더 모았나요? 그동안 ${NAMES.alone}의 한 집 소득과 일감은 ${NAMES.usual}과 얼마나 달랐나요?</p>`;
+  if(i===2)h=`<p class="gtask">이번에는 모두가 함께 아낍니다. ${NAMES.jar}을 ${NAMES.usual}과 비교하고, <b>섬 전체 저축</b> 그래프를 눌러 보세요.</p>
+    <div class="row"><button class="btn main" data-gdo="play">재생</button><button class="btn" data-gdo="S">"섬 전체 저축" 그래프 보기</button></div>
+    <p class="gst" id="gstat">${gStatus(2)}</p>
+    <p class="gq"><b>관찰.</b> ${NAMES.jar}에서 쉬는 배(회색)는 언제부터 생겼나요? 저축률을 올렸는데 섬 전체 저축은 늘었나요? 그물 공방은 어떻게 됐나요?</p>${hypCard()}`;
+  if(i===3)h=`<p class="gtask">같은 저축률로 아낀 ${NAMES.bank}은 왜 달랐을까요? 이번에는 위 <b>정책</b> 칸에서 <b>정부 지출</b>을 켜고 30년을 돌려, ${NAMES.jar}이 어떻게 바뀌는지 봅니다.</p>
+    <div class="row"><button class="btn" data-gdo="gov">정부 지출 켜기</button><button class="btn main" data-gdo="play">재생</button></div>
+    <p class="gst" id="gstat">${gStatus(3)}</p>
+    <p class="gq"><b>관찰.</b> 정부 지출을 켜면 ${NAMES.jar}의 일감과 소득은 어떻게 달라지나요? "정부 빚" 그래프도 보세요. ${NAMES.bank}의 아낀 돈은 어디로 갔나요?</p>
+    <p class="gq"><b>더 해 보기.</b> 아끼는 기간을 "6~15년째만"으로 바꾸면, 아끼기를 멈춘 뒤 ${NAMES.jar}은 바로 회복하나요?</p>`;
+  if(i===4)h=`${hypCard()}
+    <label class="gq" for="gnote"><b>정리.</b> 한 집에게 좋은 저축이 섬 전체에도 좋았나요? 무엇에 따라 달라졌나요? 경기가 나쁠 때 우리 가족과 정부는 각각 어떻게 해야 할까요?</label>
+    <textarea class="gin" id="gnote" rows="4" maxlength="800" placeholder="세 문장 이상 써 보세요">${esc(GS.note)}</textarea>
+    <div class="row"><button class="btn main" data-gdo="copy">가설·결과·정리 복사</button><span class="note" id="gcopied"></span></div>
+    <p class="note">쓴 내용은 이 기기 브라우저에만 저장됩니다. 제출할 때는 복사해서 붙여 넣으세요. 다음 사람에게 넘길 때는 위의 <b>처음부터</b>를 누르세요.</p>`;
+  $('gbody').innerHTML=h+nxt;
+}
+function guideCheck(){
+  if(!guideReady)return;
+  let ch=false;for(let i=0;i<=LAST;i++)if(!GS.done.includes(i)&&gDone(i)){GS.done.push(i);ch=true}
+  if(ch){gsave();renderGuide()}else{const s=$('gstat');if(s)s.innerHTML=gStatus(GS.step)}
+}
+const showMetric=m=>{document.querySelector(`[data-m="${m}"]`).click();$('ch1').closest('section').scrollIntoView({behavior:'smooth',block:'start'})};
+$('gfold').onclick=()=>{GS.fold=!GS.fold;gsave();renderGuide()};
+$('greset').onclick=()=>{
+  if(!confirm('가설, 정리 글, 진행 상황과 지금 판을 모두 지우고 처음부터 할까요?'))return;
+  GS.step=0;GS.hyp={total:'',rich:'',why:''};GS.note='';GS.done=[];S.seen={};gsave();$('gov').checked=false;reset();renderGuide();$('guide').scrollIntoView({block:'nearest'});
+};
+$('guide').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.g!=null){GS.step=+b.dataset.g;gsave();renderGuide();return}
+  if(b.hasAttribute('data-gnext')){GS.step=Math.min(LAST,GS.step+1);gsave();renderGuide();$('guide').scrollIntoView({block:'nearest'});return}
+  if(b.dataset.q){GS.hyp[b.dataset.q]=b.dataset.k;gsave();renderGuide();guideCheck();return}
+  const d=b.dataset.gdo;
+  if(d==='play'){if(!S.playing)togglePlay();$('stage').scrollIntoView({behavior:'smooth',block:'start'})}
+  if(d==='me'||d==='S')showMetric(d);
+  if(d==='gov'){if(!$('gov').checked){$('gov').checked=true;reset()}$('gov').closest('.box').scrollIntoView({behavior:'smooth',block:'center'})}
+  if(d==='copy'){const hy=GS.hyp,lines=['[절약의 역설 실험 정리]',`가설: ${NAMES.jar} 전체 저축은 ${hy.total?TOT[hy.total]:'-'}, ${CMP}년째 가장 잘사는 섬은 ${hy.rich?NAMES[hy.rich]:'-'}${hy.why?` (이유: ${hy.why})`:''}`];
+    if(W.year>=CMP){const t=truth();lines.push(`결과(새 저축률 ${Math.round(W.p.s1*100)}%${W.p.gov?', 정부 지출':''}): ${NAMES.jar} 전체 저축 ${TOT[t.tot]} (${f1(t.a)} → ${f1(t.b)}마리), ${CMP}년째 가장 잘사는 섬 ${NAMES[t.rich]}`)}
+    lines.push(`정리: ${GS.note.trim()||'-'}`);
+    navigator.clipboard.writeText(lines.join('\n')).then(()=>$('gcopied').textContent='복사됨',()=>$('gcopied').textContent='복사 실패')}
+});
+$('guide').addEventListener('input',e=>{
+  if(e.target.id==='gwhy'){GS.hyp.why=e.target.value;gsave()}
+  if(e.target.id==='gnote'){GS.note=e.target.value;gsave();if(!GS.done.includes(LAST)&&GS.note.trim()){GS.done.push(LAST);gsave();const b=document.querySelector(`#gsteps [data-g="${LAST}"]`);if(b)b.classList.add('done')}}
+});
+
+/* ================= 7. 시작 ================= */
+reset();renderGuide();guideReady=true;guideCheck();
+requestAnimationFrame(frame);
+new ResizeObserver(()=>drawLive()).observe($('ch1'));
+window.__sim={newWorld,step,IDS,get W(){return W},S};
+}
+</script>
+</body>
+</html>
