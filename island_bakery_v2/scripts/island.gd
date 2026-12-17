@@ -471,6 +471,11 @@ func _bakery(n: Node3D, f: Dictionary) -> void:
 			for j in 3:
 				var puff := ball(n, 0.16, Color("f2f2f2"), top)
 				smoke.append([puff, top, j / 3.0 + k * 0.13])
+	# 투자자 깃발 (투자를 받은 빵집): 가게 옆 파란 깃발
+	if f.get("inv", false):
+		cyl(n, 0.04, 0.04, 2.6, Color("dcdcdc"), Vector3(1.55, 1.3, 0.6))
+		box(n, Vector3(0.7, 0.42, 0.03), Color("2e86c1"), Vector3(1.92, 2.35, 0.6))
+		label(n, "투자", 40, Color("2e86c1"), Vector3(1.9, 2.85, 0.6))
 	# 2호점
 	# 새 가게(2·3·4호점) = 뒤에 작은 가게
 	var spots := [Vector3(0.95, 0, -2.8), Vector3(-0.95, 0, -2.8), Vector3(0.0, 0, -4.1)]

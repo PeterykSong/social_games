@@ -1,5 +1,5 @@
 ## 게임 진행 상태 (자동 로드 "Game").
-## 한 분기: 교사 턴(소식, 순위) → 팀 턴(현금 많은 순서로 한 팀씩) → 교사 턴(시뮬레이션, 결과).
+## 한 분기: 게임 매니저 턴(소식, 순위) → 팀 턴(현금 많은 순서로 한 팀씩) → 게임 매니저 턴(시뮬레이션, 결과).
 ## 상태는 모두 S 하나에 담고, 바뀔 때마다 저장합니다 (컴퓨터가 꺼져도 이어 하기).
 extends Node
 
@@ -18,8 +18,8 @@ const BLANKS := [
 		"e.retained", "e.equity", "c.op", "c.inv", "c.fin", "c.end"],
 ]
 
-## phase: setup, brief(교사: 분기 시작), handoff(팀 교대 화면), review(재무제표 실습), decide(결정),
-##        ready(교사: 시뮬레이션 전), results(교사: 결과), final(최종)
+## phase: setup, brief(게임 매니저: 분기 시작), handoff(팀 교대 화면), review(재무제표 실습), decide(결정),
+##        ready(게임 매니저: 시뮬레이션 전), results(게임 매니저: 결과), final(최종)
 var S: Dictionary = {}
 var save_path := "user://save.dat"
 
@@ -37,13 +37,13 @@ func q_next() -> int:
 func cond_next() -> Dictionary:
 	var G: Dictionary = S.g
 	Model.apply_opts(G)
-	return Model.conditions(G.gid, G.length, G.mask, G.q + 1)
+	return Model.conditions(G.gid, Model.ev_len(G), G.mask, G.q + 1, int(G.get("extended", 0)))
 
 
 func cond_of(q: int) -> Dictionary:
 	var G: Dictionary = S.g
 	Model.apply_opts(G)
-	return Model.conditions(G.gid, G.length, G.mask, q)
+	return Model.conditions(G.gid, Model.ev_len(G), G.mask, q, int(G.get("extended", 0)))
 
 
 func n_shops() -> int:
@@ -55,7 +55,7 @@ func team_of_turn() -> int:
 
 
 # ---- 새 게임 ----
-## board: 모두가 보는 교사 화면에 보일 팀별 정보. 0 모두 공개, 1 가격만 공개, 2 시장 전체만
+## board: 모두가 보는 게임 매니저 화면에 보일 팀별 정보. 0 모두 공개, 1 가격만 공개, 2 시장 전체만
 ## opts: 극적 효과 {wom, crisis, sharp, cycle} (model.gd 참고)
 func new_game(gid: int, length: int, teams: int, computer: int, mask: int, fs: int, names: Array, board := 1,
 		opts := {}) -> void:
@@ -173,6 +173,20 @@ func next_quarter() -> void:
 	else:
 		S.phase = "brief"
 		_begin_quarter()
+	save()
+
+
+## 게임이 끝난 뒤 게임 매니저가 1년(4분기) 연장한다. 사건 일정은 처음 길이대로 둔다
+func extend_year() -> void:
+	var G: Dictionary = S.g
+	if S.phase != "final":
+		return
+	G.ev_len = Model.ev_len(G)
+	G.length += 4
+	G.extended = int(G.get("extended", 0)) + 1
+	S.before = null
+	S.phase = "brief"
+	_begin_quarter()
 	save()
 
 

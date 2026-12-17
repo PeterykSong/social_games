@@ -32,6 +32,8 @@ const OT_STEP := 5
 ## 에너지비(가스·전기): 오븐을 한 번(한 대가 한 분기 정규 시간) 켜면 60만 원. 만들 개수에 맞춰 켜고 끈다:
 ## 켜는 횟수 = 올림(만들 개수 ÷ 9,000). 오븐 수 안은 정규 가동, 넘는 만큼은 연장 가동(유지관리비 10% 더해 66만 원).
 const ENERGY_RUN := 600000
+## 폐기 처리비: 버린 빵 한 개에 30원 (음식물 쓰레기 수거·처리비, 빵 한 개 약 100g)
+const DISPOSAL_FEE := 30
 const ENERGY_OT := 1.1
 const RENT := 1500000
 const BRANCH_PRICE := 15000000
@@ -51,13 +53,18 @@ const START_CASH := 20000000
 const MILLION := 1000000
 
 # ---- 사건 (번호는 사건 켜기/끄기 비트 순서) ----
-const EVENTS := ["flour", "order", "cartel", "eco", "wage", "franchise", "rate", "boom", "slump", "tour", "factory", "housing"]
+const EVENTS := ["flour", "order", "cartel", "eco", "wage", "franchise", "rate", "boom", "slump", "tour", "factory", "housing", "invest"]
 const CHOICE := ["order", "cartel", "eco", "wage"]
 const INFO := ["flour", "franchise", "rate", "boom", "slump", "tour", "factory", "housing"]
 const ALL_EVENTS := 511          # 웹판에도 있는 사건 9개
 ## 인구 사건 (2판): 관광지 개발은 잠깐, 공장 이전·주택단지 개발은 끝까지 섬 손님을 늘린다
 const POP_EVENTS := ["tour", "factory", "housing"]
 const POP_MASK := 3584           # 인구 사건 3개의 비트
+## 투자자 제안 (2판): 연말 결산마다 인기와 배당을 보고 새 가게 돈을 대고 지분을 받는다 (일정 없이 해마다)
+const INVEST_BIT := 12
+const INVEST_MASK := 4096
+## 점수 → [투자자 지분, 새 가게 값에 더 얹어 주는 운영자금]
+const INVEST_TERMS := {4: [0.20, 5000000], 3: [0.25, 0], 2: [0.35, 0]}
 const TOUR_POP := 1.3            # 관광지 개발: 이번 분기와 다음 분기 섬 손님 ×1.3
 const TOUR_Q := 2
 const FACTORY_POP := 1.5         # 공장 이전: 공장 가족이 이사 와서 끝까지 ×1.5
@@ -109,6 +116,7 @@ static func apply_opts(g: Dictionary) -> void:
 	CYCLE = o.get("cycle", false)
 	EPS_SH = 3.0 if o.get("sharp", false) else EPS_SHARE
 	NOISE_V = NOISE_BIG if CYCLE else NOISE
+	OWNER_PAY = int(o.get("owner_pay", o.get("min_div", 0)))
 
 
 # ---- 2판에서 자유롭게 정하는 값 (홍보비, 재료비, 연구개발비) ----
@@ -143,6 +151,12 @@ static var PRICE_MAX := 8000
 
 static var OT_MAX := 20         # 연장근로 최대 % (웹판 0)
 static var ENERGY := ENERGY_RUN  # 오븐 한 번 켜는 에너지비 (웹판 0)
+static var DISPOSAL := DISPOSAL_FEE  # 버린 빵 한 개 처리비 (웹판 0)
+## 배당 = 주인 몫의 월급. 2판은 분기마다 정한다 (웹판은 연말 결산에만)
+static var DIV_ANY_Q := true
+## 대표 급여 (분기, 원): 게임 설정에서 고른다. 주인(대표)이 받는 월급이라 인건비처럼 비용이고, 이익이 없어도 나간다.
+## 배당은 이익이 있을 때만 주는 추가 보상 (상법: 배당가능이익 안에서만)
+static var OWNER_PAY := 0
 
 
 static func use_web_rules() -> void:
@@ -155,6 +169,8 @@ static func use_web_rules() -> void:
 	PRICE_MAX = 4000
 	OT_MAX = 0
 	ENERGY = 0
+	DISPOSAL = 0
+	DIV_ANY_Q = false
 
 
 static func use_v2_rules() -> void:
@@ -167,6 +183,8 @@ static func use_v2_rules() -> void:
 	PRICE_MAX = 8000
 	OT_MAX = 20
 	ENERGY = ENERGY_RUN
+	DISPOSAL = DISPOSAL_FEE
+	DIV_ANY_Q = true
 const MAT_MIN := 400
 const MAT_MAX := 1200
 const MAT_STEP := 50
@@ -181,6 +199,8 @@ const RD_STEP := 100000
 const COMPUTER := [
 	{"name": "싼빵집", "price": 1700, "promo": 0, "qual": 0},
 	{"name": "광고빵집", "price": 2300, "promo": 2, "qual": 1},
+	{"name": "고급빵집", "price": 2700, "promo": 1, "qual": 1},     # 2판: 컴퓨터 빵집을 4곳까지
+	{"name": "동네빵집", "price": 2000, "promo": 0, "qual": 0},
 ]
 const FRANCHISE := {"price": 1900, "pop": 1.0, "promo": 1, "grow": 0.5}
 
@@ -277,14 +297,58 @@ static func schedule(gid: int, length: int, mask: int) -> Dictionary:
 	return S
 
 
-## q분기의 시장 형편: 계절, 경기, 재료비 배율, 이자율, 프랜차이즈, 이번 분기 사건
-static func conditions(gid: int, length: int, mask: int, q: int) -> Dictionary:
+## 사건 일정을 짠 게임 길이. 연장해도 이미 정한 사건 일정은 그대로 둔다 (연장한 분기에는 새 사건 없음)
+static func ev_len(g: Dictionary) -> int:
+	return int(g.get("ev_len", g.length))
+
+
+## 연장한 해의 사건 일정을 더한다. 한 해에 선택 사건 1개와 정보 사건 2개.
+## 여러 번 일어나도 되는 사건(단체 주문, 담합 제안, 임금 인상, 밀가루, 호황, 불황, 관광)은 다시 나오고,
+## 한 번이면 끝인 사건(친환경 포장, 금리 인상, 프랜차이즈, 공장, 주택단지)은 아직 안 일어났을 때만 나온다.
+## 해마다 따로 뽑으므로 연장을 더 해도 앞의 해 일정은 바뀌지 않는다.
+const EXT_ONCE := ["eco", "rate", "franchise", "factory", "housing"]
+
+
+static func schedule_all(gid: int, length: int, mask: int, ext: int) -> Dictionary:
 	var S := schedule(gid, length, mask)
+	var seen := {}
+	for k in S:
+		for e in S[k]:
+			seen[e] = true
+	for y in range(1, ext + 1):
+		var w0 := length + 4 * (y - 1)          # 이 해는 w0+1 ~ w0+4 분기
+		var on := []
+		for i in EVENTS.size():
+			var e: String = EVENTS[i]
+			if (mask >> i) & 1 and e != "invest" and not (e in EXT_ONCE and seen.has(e)):
+				on.append(e)
+		var ch := shuffled(CHOICE.filter(func(e): return e in on), gid, 300 + 40 * y)
+		var inf := shuffled(INFO.filter(func(e): return e in on), gid, 500 + 40 * y)
+		if inf.size() >= 2 and ((inf[0] == "boom" and inf[1] == "slump") or (inf[0] == "slump" and inf[1] == "boom")):
+			inf.remove_at(1)                    # 같은 해에 호황과 불황을 함께 두지 않는다
+		var picks := []
+		if ch.size() > 0:
+			picks.append([w0 + 1 + floori(rand(gid, 0, 700 + y) * 3), ch[0]])          # 선택 사건: 1~3번째 분기
+		var iq := [w0 + 1 + floori(rand(gid, 0, 720 + y) * 2), w0 + 3 + floori(rand(gid, 0, 740 + y) * 2)]
+		for k in mini(2, inf.size()):
+			picks.append([iq[k], inf[k]])
+		for p in picks:
+			if not S.has(p[0]):
+				S[p[0]] = []
+			S[p[0]].append(p[1])
+			seen[p[1]] = true
+	return S
+
+
+## q분기의 시장 형편: 계절, 경기, 재료비 배율, 이자율, 프랜차이즈, 이번 분기 사건
+## length 는 처음 게임 길이, ext 는 연장한 해 수
+static func conditions(gid: int, length: int, mask: int, q: int, ext := 0) -> Dictionary:
+	var S := schedule_all(gid, length, mask, ext) if ext > 0 else schedule(gid, length, mask)
 	var happened := {}
 	for k in S:
 		for e in S[k]:
-			if k <= q:
-				happened[e] = k
+			if k <= q and k > int(happened.get(e, 0)):
+				happened[e] = k             # 여러 번 일어난 사건은 가장 최근 분기
 	var within := func(e: String, n: int) -> bool:
 		return happened.has(e) and q - happened[e] < n
 	var boom: bool = within.call("boom", 2)
@@ -313,7 +377,8 @@ static func new_bakery(name: String) -> Dictionary:
 		"name": name, "cash": START_CASH, "ar": 0, "inv": 0, "inv_cost": 0, "ovens": 1, "book": OVEN_PRICE,
 		"branch": 0, "workers": 2, "wage": WAGE0, "loan": 0, "emg": 0, "retained": 0,
 		"b": 0.0, "menus": 0, "rd": 0, "eco": false, "strike": 0, "cartel": 0, "rep": 0, "member": false,
-		"cum_net": 0, "cum_div": 0, "hist": [],
+		"cum_net": 0, "cum_div": 0, "cum_pay": 0, "hist": [],
+		"capital": CAPITAL, "owner": 1.0, "cum_own": 0, "cum_own_div": 0,     # 투자자 출자를 받으면 자본금이 늘고 주인 몫이 준다
 		"word": 1.0, "crisis": 0, "bankrupt": false, "bank_q": 0, "goal_q": 0,
 	}
 
@@ -353,6 +418,77 @@ static func oven_max(st: Dictionary) -> int:
 	return OVEN_MAX + (st.branch if BRANCH_ROOM else 0)
 
 
+static func capital(st: Dictionary) -> int:
+	return st.get("capital", CAPITAL)
+
+
+## 주인 몫 누적 순이익 (투자자가 없으면 누적 순이익과 같다)
+static func own_net(st: Dictionary) -> int:
+	return st.get("cum_own", st.cum_net)
+
+
+static func invest_on(g: Dictionary) -> bool:
+	return (int(g.mask) >> INVEST_BIT) & 1 == 1
+
+
+## 투자자 제안. 인기: 지난 4분기 우리 판매 몫 ÷ 빵집 한 곳 평균 몫 (1.2배 이상 2점, 1.0배 이상 1점)
+## 배당: (누적 배당 + 이번에 정한 배당) ÷ 누적 순이익 (30% 이상 2점, 조금이라도 주면 1점). 2점 이상이면 제안 (stake, cash)
+static func invest_offer(g: Dictionary, i: int, q: int, div_now := 0) -> Dictionary:
+	if not invest_on(g) or not year_end(q) or i >= g.teams:
+		return {}
+	var st: Dictionary = g.shops[i]
+	if st.get("bankrupt", false) or st.get("crisis", 0) > 0 or st.emg > 0 or st.branch >= BRANCH_GROWS.size():
+		return {}
+	var own := 0.0
+	var all := 0.0
+	var n := 1
+	for lg in g.log.slice(maxi(0, g.log.size() - 4)):
+		own += lg.sold[i]
+		n = lg.sold.size()
+		for s in lg.sold:
+			all += s
+	var share: float = own / all * n if all > 0 else 0.0
+	var paid: int = st.cum_div + clampi(div_now, 0, maxi(0, st.retained))
+	var payout: float = float(paid) / st.cum_net if st.cum_net > 0 else 0.0
+	var pp := 2 if share >= 1.2 else (1 if share >= 1.0 else 0)
+	var dp := 2 if payout >= 0.3 else (1 if paid > 0 else 0)
+	var o := {"share": share, "payout": payout, "pop_pts": pp, "div_pts": dp, "score": pp + dp}
+	if INVEST_TERMS.has(pp + dp):
+		o.stake = INVEST_TERMS[pp + dp][0]
+		o.cash = BRANCH_PRICE + INVEST_TERMS[pp + dp][1]
+	return o
+
+
+## 이번 분기에 배당을 정할 수 있나
+static func div_q(q: int) -> bool:
+	return (DIV_ANY_Q and q > 1) or year_end(q)
+
+
+## 주인이 실제로 받은 돈: 대표 급여 + 주인 몫 배당
+static func owner_got(st: Dictionary) -> int:
+	return int(st.get("cum_pay", 0)) + int(st.get("cum_own_div", st.cum_div))
+
+
+## 팀 결정에 대표 급여와 투자 받기를 반영한다 (파산한 팀과 컴퓨터 빵집은 대표 급여 없음)
+static func apply_team(g: Dictionary, i: int, q: int, d: Dictionary) -> void:
+	d.owner_pay = OWNER_PAY
+	apply_invest(g, i, q, d)
+
+
+## 결정에 투자 받기를 반영한다: 받으면 새 가게를 연다 (돈은 투자자가)
+static func apply_invest(g: Dictionary, i: int, q: int, d: Dictionary) -> void:
+	var o := invest_offer(g, i, q, int(d.get("div", 0)) * MILLION) if int(d.get("invest", 0)) == 1 else {}
+	if o.has("stake"):
+		d.invest = 1
+		d.branch = 1
+		d.inv_cash = o.cash
+		d.inv_stake = o.stake
+	else:
+		d.invest = 0
+		d.inv_cash = 0
+		d.inv_stake = 0.0
+
+
 ## 연말 결산 직후의 분기(5, 9, 13분기): 배당과 새 가게를 정한다
 static func year_end(q: int) -> bool:
 	return q > 1 and q % 4 == 1
@@ -389,7 +525,7 @@ static func prepare(st: Dictionary, d0: Dictionary, cond: Dictionary, _gid: int,
 		d.loan = maxi(0, mini(d.loan, floori(float(LOAN_MAX - debt) / MILLION)))
 	else:
 		d.loan = -mini(-d.loan, ceili(float(debt) / MILLION))
-	d.div = maxi(0, mini(d.div, maxi(0, st.retained) / MILLION)) if settle_q else 0
+	d.div = maxi(0, mini(d.div, maxi(0, st.retained) / MILLION)) if div_q(q) else 0
 	d.price = maxi(1000, mini(PRICE_MAX, d.price / 100 * 100))
 	if st.cartel > 0 and st.member:
 		d.price = maxi(d.price, CARTEL_MIN)
@@ -495,6 +631,7 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 	st.book -= dep
 	var rent: int = RENT + BRANCH_RENT * br
 	var energy: int = energy_cost(d.make, st.ovens)
+	var opay: int = d.get("owner_pay", 0)            # 대표 급여
 	var promo: int = d.promo
 	var dev: int = d.rd
 	var borrow: int = d.loan * MILLION if d.loan > 0 else 0
@@ -504,6 +641,11 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 	st.loan -= repay - from_emg
 	st.loan += borrow
 	var div: int = d.div * MILLION
+	var inv_in: int = d.get("inv_cash", 0) if (d.get("invest", 0) == 1 and d.branch > 0) else 0
+	var owner0: float = st.get("owner", 1.0)          # 올해 배당은 투자 전 주인 몫으로
+	st.capital = capital(st) + inv_in
+	if inv_in > 0:
+		st.owner = owner0 * (1.0 - d.inv_stake)
 	st.eco = d.eco
 	# 빵
 	var m: int = rint(d.mat * cond.flour) + (ECO_COST if st.eco else 0)
@@ -516,6 +658,8 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 	var left_new: int = d.make - new_used
 	var keep: int = left_new / 2
 	var waste: int = waste_old + (left_new - keep) * m
+	var thrown: int = (st.inv - inv_used) + (left_new - keep)     # 버린 빵 개수
+	var disposal: int = thrown * DISPOSAL
 	var inv0: int = st.inv
 	st.inv = keep
 	st.inv_cost = m
@@ -524,7 +668,7 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 	var revenue: int = sales_cash + order_rev
 	var collected: int = st.ar
 	st.ar = order_rev
-	var sga: int = wages + severance + rent + energy + promo + dep + dev
+	var sga: int = wages + severance + opay + rent + energy + disposal + promo + dep + dev
 	var op: int = revenue - cogs - waste - sga
 	var fine: int = CARTEL_FINE if cartel_fine else 0
 	var penalty: int = d.order_short * ORDER_FINE
@@ -534,8 +678,8 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 	# 현금
 	var cash0: int = st.cash
 	var op_in: int = sales_cash + collected
-	var op_out: int = material + wages + severance + rent + energy + promo + dev + interest + tax + fine + penalty
-	st.cash = cash0 + op_in - op_out - capex + borrow - repay - div
+	var op_out: int = material + wages + severance + opay + rent + energy + disposal + promo + dev + interest + tax + fine + penalty
+	st.cash = cash0 + op_in - op_out - capex + borrow - repay - div + inv_in
 	var emg := 0
 	if st.cash < 0:
 		emg = ceili(float(-st.cash) / MILLION) * MILLION
@@ -544,6 +688,9 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 	st.retained += net - div
 	st.cum_net += net
 	st.cum_div += div
+	st.cum_pay = st.get("cum_pay", 0) + opay
+	st.cum_own = st.get("cum_own", st.cum_net - net) + rint(net * st.get("owner", 1.0))
+	st.cum_own_div = st.get("cum_own_div", st.cum_div - div) + rint(div * owner0)
 	# 다음 분기로 넘기는 상태
 	st.workers = d.workers
 	st.b = d.b
@@ -569,22 +716,23 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 	var inv_val: int = st.inv * st.inv_cost
 	var assets: int = st.cash + st.ar + inv_val + st.book
 	var debt: int = st.loan + st.emg
-	var equity: int = CAPITAL + st.retained
+	var equity: int = capital(st) + st.retained
 	assert(assets == debt + equity, "장부가 맞지 않습니다: %s %d" % [st.name, q])
 	var rec := {
 		"q": q, "price": d.price, "make": d.make, "cap": d.cap, "sold": sold, "order": d.order,
 		"income": {"revenue": revenue, "sales": sales_cash, "order": order_rev, "cogs": cogs, "waste": waste,
-			"gross": revenue - cogs - waste, "wages": wages + severance, "rent": rent, "energy": energy, "promo": promo,
+			"gross": revenue - cogs - waste, "wages": wages + severance, "owner_pay": opay, "rent": rent, "energy": energy, "disposal": disposal, "promo": promo,
 			"dep": dep, "dev": dev, "op": op, "interest": interest, "fine": fine + penalty,
 			"pretax": pretax, "tax": tax, "net": net},
 		"balance": {"cash": st.cash, "ar": st.ar, "inv": inv_val, "equip": st.book, "assets": assets,
-			"loan": debt, "capital": CAPITAL, "retained": st.retained, "equity": equity},
+			"loan": debt, "capital": capital(st), "retained": st.retained, "equity": equity},
 		"cash": {"start": cash0, "op_in": op_in, "op_out": op_out, "op": op_in - op_out, "inv": -capex,
-			"fin": borrow + emg - repay - div, "borrow": borrow, "emg": emg, "repay": repay, "div": div,
+			"fin": borrow + emg - repay - div + inv_in, "borrow": borrow, "emg": emg, "repay": repay, "div": div, "invest": inv_in,
 			"end": st.cash},
 		# 화면에 보여 줄 때 쓰는 값 (계산에는 쓰지 않음)
 		"x": {"promo": d.promo, "mat": d.mat, "rd": d.rd, "rd_saved": st.rd, "workers": d.workers, "ot": d.get("ot", 0),
-			"ot_used": d.get("ot_used", 0.0), "ot_pay": otp, "runs": oven_runs(d.make, st.ovens), "buy": d.buy, "loan": d.loan,
+			"ot_used": d.get("ot_used", 0.0), "ot_pay": otp, "runs": oven_runs(d.make, st.ovens), "thrown": thrown, "inv_in": inv_in, "stake": 1.0 - st.get("owner", 1.0), "own_div": rint(div * owner0),
+			"owner_pay": opay, "buy": d.buy, "loan": d.loan,
 			"branch": d.branch, "branches": st.branch, "div": d.div, "choice": d.choice, "m": m, "fired": fired, "severance": severance,
 			"inv0": inv0, "inv_used": inv_used, "kept": keep, "wasted": left_new - keep + (inv0 - inv_used),
 			"menu_result": menu_result, "emg": emg, "fined": cartel_fine, "order_short": d.order_short},
@@ -635,11 +783,14 @@ static func play_quarter(g: Dictionary, decisions: Array) -> Array:
 	g.q += 1
 	var q: int = g.q
 	var gid: int = g.gid
-	var cond := conditions(gid, g.length, g.mask, q)
+	var cond := conditions(gid, ev_len(g), g.mask, q, int(g.get("extended", 0)))
 	var ds := decisions.duplicate()
 	for i in g.teams:
 		if g.shops[i].get("bankrupt", false):
 			ds[i] = bank_decision(g.shops[i], cond)
+		else:
+			ds[i] = ds[i].duplicate()
+			apply_team(g, i, q, ds[i])
 	for k in g.computer:
 		ds.append(computer_decision(g.shops[g.teams + k], k, cond))
 	var prep := []
@@ -709,7 +860,7 @@ static func play_quarter(g: Dictionary, decisions: Array) -> Array:
 				broke.append(i)
 			elif s.crisis > 0:
 				crisis_now.append(i)
-		if s.get("goal_q", 0) == 0 and CAPITAL + s.retained >= GOAL_EQUITY:
+		if s.get("goal_q", 0) == 0 and capital(s) + s.retained >= GOAL_EQUITY:
 			s.goal_q = q
 			goal.append(i)
 	g.log.append({"q": q, "cond": cond, "total": total, "avg": avg, "sold": sold,
