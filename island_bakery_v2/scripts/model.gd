@@ -20,13 +20,14 @@ const BRAND_KEEP := 0.6
 const OVEN_PRICE := 10000000
 const OVEN_CAP := 9000
 const OVEN_DEP := 500000
+const OVEN_MAX := 6
 const WORKER_CAP := 4500
 const WAGE0 := 3000000
 const RENT := 1500000
 const BRANCH_PRICE := 15000000
 const BRANCH_DEP := 375000
 const BRANCH_RENT := 1000000
-const BRANCH_GROW := 0.4
+# BRANCH_GROW(2호점 동네 손님, 한 빵집 손님 대비)는 아래 "규칙"에서 정합니다
 const MENU_COST := 1500000
 const MENU_P := 0.7
 const MENU_POP := 1.15
@@ -59,6 +60,40 @@ const STRIKE := 0.8
 const BOOM := 1.25
 const SLUMP := 0.8
 
+# ---- 게임 설정에서 고르는 "극적 효과" (g.opts). 없으면 모두 꺼짐 = 웹판과 같음 ----
+#  wom    입소문: 지난 분기에 많이 판 가게는 인기가 오르고, 적게 판 가게는 내린다 (잘하면 더 잘된다)
+#  crisis 경영 위기와 파산: 긴급 대출이 남은 채로 분기를 마치면 위기(인기 ×0.92).
+#         위기가 3분기 이어지거나 긴급 대출이 3,000만 원을 넘으면 파산 → 은행이 가게를 맡는다
+#  sharp  가격 효과 강화: 빵집끼리 값 차이에 손님이 더 민감하다 (10% 싸면 손님 약 +20% → +30%)
+#  cycle  경기 흐름 강화: 8분기 주기 경기 물결(±12%), 호황 ×1.5 · 불황 ×0.6, 분기 흔들림 ±10%
+const WOM_EXP := 0.8
+const WOM_KEEP := 0.5
+const CRISIS_POP := 0.92
+const BANKRUPT_Q := 3
+const BANKRUPT_EMG := 30000000
+const GOAL_EQUITY := 100000000      # 성공 표시: 자본(회사 가치) 1억 원
+const BOOM_BIG := 1.5
+const SLUMP_BIG := 0.6
+const CYCLE_AMP := 0.12
+const NOISE_BIG := 0.10
+const OPT_KEYS := ["wom", "crisis", "sharp", "cycle"]
+static var WOM := false
+static var CRISIS := false
+static var CYCLE := false
+static var EPS_SH := EPS_SHARE
+static var NOISE_V := NOISE
+
+
+## 이 판의 설정을 계산에 반영한다 (play_quarter 와 화면 미리 보기 전에)
+static func apply_opts(g: Dictionary) -> void:
+	var o: Dictionary = g.get("opts", {})
+	WOM = o.get("wom", false)
+	CRISIS = o.get("crisis", false)
+	CYCLE = o.get("cycle", false)
+	EPS_SH = 3.0 if o.get("sharp", false) else EPS_SHARE
+	NOISE_V = NOISE_BIG if CYCLE else NOISE
+
+
 # ---- 2판에서 자유롭게 정하는 값 (홍보비, 재료비, 연구개발비) ----
 # 웹판의 단계 값(홍보 0/80만/180만, 재료 600/800원, 개발 2분기 × 150만)은 아래 곡선 위의 점이라,
 # 그 값을 넣으면 웹판과 1원까지 같습니다.
@@ -76,27 +111,46 @@ const MAT_KNOTS_V2 := [[400, 0.8], [600, 1.0], [800, 1.2], [1000, 1.3], [1200, 1
 #  나. 좋은 재료 800원의 인기 ×1.15 → ×1.2
 #  다. 섬 전체 빵집의 평균 인기(품질·홍보·메뉴·친환경을 모두 합친 것)가 높으면 빵을 찾는 손님도 조금 는다:
 #      섬 전체 손님 × (평균 인기)^0.3. 평균 인기 1.3이면 약 8% 더.
+#  마. 새 메뉴를 2개 넘게 계속 만들 수 있다. 메뉴마다 인기 +15%, +12.75%, ... (앞 메뉴의 85%),
+#      개발 목표는 300만, 400만, 500만 원 ... 으로 커진다. 가격 상한 4,000원 → 8,000원
+#  라. 새 가게 동네 손님 (한 빵집 기본 손님 9,000명 대비): 웹판은 2호점 하나에 0.4.
+#      2판은 2·3·4호점까지 열 수 있고 0.6, 0.5, 0.4 (먼 동네일수록 작다). 가게마다 오븐 1대를 더 둘 자리가 생긴다
 static var BRAND_EFF := 0.06
 static var MAT_KNOTS: Array = MAT_KNOTS_V2
 static var MKT_EXP := 0.3
+static var BRANCH_GROWS: Array = [0.6, 0.5, 0.4]
+static var BRANCH_ROOM := true      # 가게마다 오븐 둘 자리 +1
+static var MENU_LIMIT := 99
+static var PRICE_MAX := 8000
 
 
 static func use_web_rules() -> void:
 	BRAND_EFF = 0.08
 	MAT_KNOTS = MAT_KNOTS_WEB
 	MKT_EXP = 0.0
+	BRANCH_GROWS = [0.4]
+	BRANCH_ROOM = false
+	MENU_LIMIT = MENU_MAX
+	PRICE_MAX = 4000
 
 
 static func use_v2_rules() -> void:
 	BRAND_EFF = 0.06
 	MAT_KNOTS = MAT_KNOTS_V2
 	MKT_EXP = 0.3
+	BRANCH_GROWS = [0.6, 0.5, 0.4]
+	BRANCH_ROOM = true
+	MENU_LIMIT = 99
+	PRICE_MAX = 8000
 const MAT_MIN := 400
 const MAT_MAX := 1200
 const MAT_STEP := 50
-## 연구개발: 모은 개발비가 300만 원이 되면 새 메뉴 결과가 나온다 (성공 70%). 한 분기 최대 300만 원
+## 연구개발: 모은 개발비가 목표(첫 메뉴 300만 원)에 닿으면 새 메뉴 결과가 나온다 (성공 70%). 한 분기 최대 500만 원
 const RD_GOAL := 3000000
-const RD_MAX := 3000000
+const RD_GOAL_UP := 1000000      # 2판: 메뉴가 하나 늘 때마다 목표 +100만 원
+const RD_MAX := 5000000
+const MENU_STEP := 0.15          # 2판: 첫 새 메뉴 인기 +15%
+const MENU_FADE := 0.85          # 2판: 다음 메뉴는 앞 메뉴 효과의 85%
 const RD_STEP := 100000
 
 const COMPUTER := [
@@ -212,6 +266,9 @@ static func conditions(gid: int, length: int, mask: int, q: int) -> Dictionary:
 	var slump: bool = within.call("slump", 3)
 	var flour_on: bool = within.call("flour", 2)
 	var econ: float = (BOOM if boom else 1.0) * (SLUMP if slump else 1.0)
+	if CYCLE:
+		econ = (BOOM_BIG if boom else 1.0) * (SLUMP_BIG if slump else 1.0)
+		econ *= 1.0 + CYCLE_AMP * sin(TAU * (q - 1) / 8.0 + rand(gid, 0, 95) * TAU)
 	return {
 		"season": SEASON[(q - 1) % 4], "econ": econ,
 		"flour": FLOUR if flour_on else 1.0,
@@ -226,9 +283,10 @@ static func conditions(gid: int, length: int, mask: int, q: int) -> Dictionary:
 static func new_bakery(name: String) -> Dictionary:
 	return {
 		"name": name, "cash": START_CASH, "ar": 0, "inv": 0, "inv_cost": 0, "ovens": 1, "book": OVEN_PRICE,
-		"branch": false, "workers": 2, "wage": WAGE0, "loan": 0, "emg": 0, "retained": 0,
+		"branch": 0, "workers": 2, "wage": WAGE0, "loan": 0, "emg": 0, "retained": 0,
 		"b": 0.0, "menus": 0, "rd": 0, "eco": false, "strike": 0, "cartel": 0, "rep": 0, "member": false,
 		"cum_net": 0, "cum_div": 0, "hist": [],
+		"word": 1.0, "crisis": 0, "bankrupt": false, "bank_q": 0, "goal_q": 0,
 	}
 
 
@@ -239,7 +297,35 @@ static func default_decision() -> Dictionary:
 		"branch": 0, "div": 0, "choice": 0}
 
 
-## 연말 결산 직후의 분기(5, 9, 13분기): 배당과 2호점을 정한다
+## 새 가게(2·3·4호점) 동네 손님 몫의 합. n: 새 가게 수
+static func branch_local(n: int) -> float:
+	var s := 0.0
+	for k in mini(n, BRANCH_GROWS.size()):
+		s += BRANCH_GROWS[k]
+	return s
+
+
+## 오븐을 둘 수 있는 최대 대수 (본점 6대, 2판에서는 새 가게마다 1대 더)
+## 다음 새 메뉴의 개발 목표 (원)
+static func rd_goal(menus: int) -> int:
+	return RD_GOAL if MENU_LIMIT <= MENU_MAX else RD_GOAL + RD_GOAL_UP * menus
+
+
+## 새 메뉴 n개의 인기 배수
+static func menu_pop(n: int) -> float:
+	if MENU_LIMIT <= MENU_MAX:
+		return pow(MENU_POP, n)
+	var s := 1.0
+	for k in n:
+		s += MENU_STEP * pow(MENU_FADE, k)
+	return s
+
+
+static func oven_max(st: Dictionary) -> int:
+	return OVEN_MAX + (st.branch if BRANCH_ROOM else 0)
+
+
+## 연말 결산 직후의 분기(5, 9, 13분기): 배당과 새 가게를 정한다
 static func year_end(q: int) -> bool:
 	return q > 1 and q % 4 == 1
 
@@ -248,19 +334,19 @@ static func year_end(q: int) -> bool:
 static func prepare(st: Dictionary, d0: Dictionary, cond: Dictionary, _gid: int, q: int, _team: int) -> Dictionary:
 	var d := d0.duplicate()
 	d.workers = maxi(1, mini(15, d.workers))
-	d.buy = maxi(0, mini(mini(3, 6 - st.ovens), d.buy))
+	d.buy = maxi(0, mini(mini(3, oven_max(st) - st.ovens), d.buy))
 	var settle_q := year_end(q)
-	d.branch = 1 if (settle_q and d.branch and not st.branch) else 0
+	d.branch = 1 if (settle_q and d.branch and st.branch < BRANCH_GROWS.size()) else 0
 	d.promo = clampi(d.promo / PROMO_STEP * PROMO_STEP, 0, PROMO_MAX)
 	d.mat = clampi(d.mat / MAT_STEP * MAT_STEP, MAT_MIN, MAT_MAX)
-	d.rd = 0 if st.menus >= MENU_MAX else clampi(d.rd / RD_STEP * RD_STEP, 0, RD_MAX)
+	d.rd = 0 if st.menus >= MENU_LIMIT else clampi(d.rd / RD_STEP * RD_STEP, 0, RD_MAX)
 	var debt: int = st.loan + st.emg
 	if d.loan > 0:
 		d.loan = maxi(0, mini(d.loan, floori(float(LOAN_MAX - debt) / MILLION)))
 	else:
 		d.loan = -mini(-d.loan, ceili(float(debt) / MILLION))
 	d.div = maxi(0, mini(d.div, maxi(0, st.retained) / MILLION)) if settle_q else 0
-	d.price = maxi(1000, mini(4000, d.price / 100 * 100))
+	d.price = maxi(1000, mini(PRICE_MAX, d.price / 100 * 100))
 	if st.cartel > 0 and st.member:
 		d.price = maxi(d.price, CARTEL_MIN)
 	var ovens: int = st.ovens + d.buy + d.branch
@@ -270,10 +356,14 @@ static func prepare(st: Dictionary, d0: Dictionary, cond: Dictionary, _gid: int,
 	d.cap = cap
 	var b: float = BRAND_KEEP * st.b + promo_level(d.promo)
 	var eco: bool = st.eco or ("eco" in cond.events and d.choice == 1)
-	var pop: float = (mat_pop(d.mat) * (1 + BRAND_EFF * b) * pow(MENU_POP, st.menus) * (ECO_POP if eco else 1.0)
+	var pop: float = (mat_pop(d.mat) * (1 + BRAND_EFF * b) * menu_pop(st.menus) * (ECO_POP if eco else 1.0)
 		* (CARTEL_REP if st.rep > 0 else 1.0))
+	if WOM:
+		pop *= pow(st.get("word", 1.0), WOM_EXP)
+	if CRISIS and st.get("crisis", 0) > 0:
+		pop *= CRISIS_POP
 	d.pop = pop
-	d.local = 1 if (st.branch or d.branch) else 0
+	d.local = branch_local(st.branch + d.branch)
 	d.b = b
 	d.eco = eco
 	var order: bool = "order" in cond.events and d.choice == 1
@@ -290,7 +380,7 @@ static func market(shops: Array, cond: Dictionary, gid: int, q: int, n0: float) 
 	for s in shops:
 		psum += s[0]
 	var pbar := float(psum) / shops.size()
-	var noise := 1 + NOISE * (2 * rand(gid, q, 1) - 1)
+	var noise := 1 + NOISE_V * (2 * rand(gid, q, 1) - 1)
 	var k: float = cond.season * cond.econ * noise
 	var popsum := 0.0
 	for s in shops:
@@ -299,18 +389,20 @@ static func market(shops: Array, cond: Dictionary, gid: int, q: int, n0: float) 
 	var A := []
 	var own := []
 	for s in shops:
-		A.append(s[1] * pow(float(P_REF) / s[0], EPS_SHARE))
-		own.append(BASE * BRANCH_GROW * k * pow(float(P_REF) / s[0], EPS_TOTAL) if s[3] else 0.0)
+		A.append(s[1] * pow(float(P_REF) / s[0], EPS_SH))
+		own.append(BASE * s[3] * k * pow(float(P_REF) / s[0], EPS_TOTAL) if s[3] > 0 else 0.0)
 	var tot := 0.0
 	for a in A:
 		tot += a
 	var first := []
+	var want := []          # 이 가게에 오려던 손님 (빵이 모자라도 줄은 선다)
 	var left := []
 	var unmet := 0.0
 	for i in shops.size():
 		var x: float = Q * A[i] / tot + own[i]
 		var av: float = shops[i][2]
 		first.append(minf(x, av))
+		want.append(x)
 		unmet += maxf(0.0, x - av)
 		left.append(av - first[i])
 	unmet = SPILL * unmet
@@ -327,7 +419,7 @@ static func market(shops: Array, cond: Dictionary, gid: int, q: int, n0: float) 
 	var own_sum := 0.0
 	for o in own:
 		own_sum += o
-	return [sold, rint(Q + own_sum)]
+	return [sold, rint(Q + own_sum), want]
 
 
 # ---- 회계: 한 분기 장부를 정리하고 재무제표 세 개를 돌려준다 (st 를 바꾼다) ----
@@ -342,10 +434,10 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 		st.wage = rint(st.wage * WAGE_UP)
 	var wages: int = d.workers * st.wage
 	var capex: int = d.buy * OVEN_PRICE + d.branch * BRANCH_PRICE
-	st.ovens += d.buy + d.branch        # 2호점에는 오븐 한 대가 딸려 있다
-	st.branch = st.branch or bool(d.branch)
+	st.ovens += d.buy + d.branch        # 새 가게에는 오븐 한 대가 딸려 있다
+	st.branch += d.branch
 	st.book += capex
-	var br := 1 if st.branch else 0
+	var br: int = st.branch
 	var dep: int = mini(st.book, (st.ovens - br) * OVEN_DEP + br * BRANCH_DEP)
 	st.book -= dep
 	var rent: int = RENT + BRANCH_RENT * br
@@ -404,14 +496,15 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 	# 연구개발: 모은 개발비가 목표에 닿으면 새 메뉴 결과 (많이 쓰면 빨리 닿는다)
 	var menu_result := 0    # 0 아직, 1 성공, 2 실패
 	st.rd += d.rd
-	if st.rd >= RD_GOAL:
-		st.rd -= RD_GOAL
+	var goal := rd_goal(st.menus)
+	if st.rd >= goal:
+		st.rd -= goal
 		if rand(gid, q, 20 + team) < MENU_P:
 			st.menus += 1
 			menu_result = 1
 		else:
 			menu_result = 2
-	if st.menus >= MENU_MAX:
+	if st.menus >= MENU_LIMIT:
 		st.rd = 0
 	st.strike = 1 if refused else maxi(0, st.strike - 1)   # 거절하면 이번 분기와 다음 분기
 	st.cartel = maxi(0, st.cartel - 1)
@@ -437,7 +530,7 @@ static func settle(st: Dictionary, d: Dictionary, cond: Dictionary, sold: int, g
 			"end": st.cash},
 		# 화면에 보여 줄 때 쓰는 값 (계산에는 쓰지 않음)
 		"x": {"promo": d.promo, "mat": d.mat, "rd": d.rd, "rd_saved": st.rd, "workers": d.workers, "buy": d.buy, "loan": d.loan,
-			"branch": d.branch, "div": d.div, "choice": d.choice, "m": m, "fired": fired, "severance": severance,
+			"branch": d.branch, "branches": st.branch, "div": d.div, "choice": d.choice, "m": m, "fired": fired, "severance": severance,
 			"inv0": inv0, "inv_used": inv_used, "kept": keep, "wasted": left_new - keep + (inv0 - inv_used),
 			"menu_result": menu_result, "emg": emg, "fined": cartel_fine, "order_short": d.order_short},
 	}
@@ -457,6 +550,18 @@ static func new_game(gid: int = 1, length: int = 16, teams: int = 4, computer: i
 		"shops": shops, "n0": teams + computer, "last_total": BASE * (teams + computer), "fb": 0.0, "log": []}
 
 
+## 파산한 가게: 은행이 맡아 지난 값으로 조심스럽게 장사한다 (홍보·개발·투자·배당 없음)
+static func bank_decision(st: Dictionary, cond: Dictionary) -> Dictionary:
+	var d := default_decision()
+	if st.hist.size() > 0:
+		d.price = st.hist[-1].price
+	d.workers = maxi(1, st.workers)
+	var expect := rint(BASE * cond.season * cond.econ * 0.9)
+	d.make = mini(st.ovens * OVEN_CAP, expect / 100 * 100)
+	d.choice = 2 if cond.events.any(func(e): return e in CHOICE) else 0
+	return d
+
+
 static func computer_decision(_st: Dictionary, k: int, cond: Dictionary) -> Dictionary:
 	var c: Dictionary = COMPUTER[k]
 	var expect := rint(BASE * cond.season * cond.econ)
@@ -471,11 +576,15 @@ static func computer_decision(_st: Dictionary, k: int, cond: Dictionary) -> Dict
 
 ## 다음 분기를 진행한다. decisions: 팀 수만큼의 결정. 돌려주는 값: 팀별 결과 (sim.py 의 결과 코드 값과 같음)
 static func play_quarter(g: Dictionary, decisions: Array) -> Array:
+	apply_opts(g)
 	g.q += 1
 	var q: int = g.q
 	var gid: int = g.gid
 	var cond := conditions(gid, g.length, g.mask, q)
 	var ds := decisions.duplicate()
+	for i in g.teams:
+		if g.shops[i].get("bankrupt", false):
+			ds[i] = bank_decision(g.shops[i], cond)
 	for k in g.computer:
 		ds.append(computer_decision(g.shops[g.teams + k], k, cond))
 	var prep := []
@@ -521,7 +630,34 @@ static func play_quarter(g: Dictionary, decisions: Array) -> Array:
 			out.append({"gid": gid, "q": q, "team": i, "sold": sold[i], "total": mini(total, 262143), "avg": avg,
 				"formed": formed and s.member, "fined": fined})
 	g.last_total = total
+	# 입소문: 손님이 평균보다 많이 몰린 가게(빵이 모자라 줄만 선 손님도 포함)는 다음 분기 인기가 오른다
+	var crisis_now := []
+	var broke := []
+	var goal := []
+	if WOM:
+		var ssum := 0.0
+		var want: Array = mk[2]
+		for i in g.shops.size():
+			ssum += want[i]
+		var savg: float = ssum / g.shops.size()
+		for i in g.shops.size():
+			var ratio: float = want[i] / savg if savg > 0 else 1.0
+			var s: Dictionary = g.shops[i]
+			s.word = clampf(WOM_KEEP * s.get("word", 1.0) + (1.0 - WOM_KEEP) * ratio, 0.4, 2.5)
+	for i in g.teams:
+		var s: Dictionary = g.shops[i]
+		if CRISIS and not s.get("bankrupt", false):
+			s.crisis = s.get("crisis", 0) + 1 if s.emg > 0 else 0
+			if s.crisis >= BANKRUPT_Q or s.emg >= BANKRUPT_EMG:
+				s.bankrupt = true
+				s.bank_q = q
+				broke.append(i)
+			elif s.crisis > 0:
+				crisis_now.append(i)
+		if s.get("goal_q", 0) == 0 and CAPITAL + s.retained >= GOAL_EQUITY:
+			s.goal_q = q
+			goal.append(i)
 	g.log.append({"q": q, "cond": cond, "total": total, "avg": avg, "sold": sold,
 		"franchise": sold[sold.size() - 1] if cond.franchise else 0, "formed": formed, "members": members,
-		"caught": caught, "fined": active if caught else []})
+		"caught": caught, "fined": active if caught else [], "crisis": crisis_now, "bankrupt": broke, "goal": goal})
 	return out

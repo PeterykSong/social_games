@@ -36,11 +36,13 @@ func q_next() -> int:
 
 func cond_next() -> Dictionary:
 	var G: Dictionary = S.g
+	Model.apply_opts(G)
 	return Model.conditions(G.gid, G.length, G.mask, G.q + 1)
 
 
 func cond_of(q: int) -> Dictionary:
 	var G: Dictionary = S.g
+	Model.apply_opts(G)
 	return Model.conditions(G.gid, G.length, G.mask, q)
 
 
@@ -54,8 +56,12 @@ func team_of_turn() -> int:
 
 # ---- 새 게임 ----
 ## board: 모두가 보는 교사 화면에 보일 팀별 정보. 0 모두 공개, 1 가격만 공개, 2 시장 전체만
-func new_game(gid: int, length: int, teams: int, computer: int, mask: int, fs: int, names: Array, board := 1) -> void:
+## opts: 극적 효과 {wom, crisis, sharp, cycle} (model.gd 참고)
+func new_game(gid: int, length: int, teams: int, computer: int, mask: int, fs: int, names: Array, board := 1,
+		opts := {}) -> void:
 	var G := Model.new_game(gid, length, teams, computer, mask, names)
+	G.opts = opts.duplicate()
+	Model.apply_opts(G)
 	S = {"version": VERSION, "g": G, "fs": fs, "board": board, "phase": "brief", "order": [], "turn": 0, "drafts": [],
 		"done": [], "prac": [], "before": null, "started": Time.get_datetime_string_from_system()}
 	for i in teams:
@@ -67,7 +73,7 @@ func new_game(gid: int, length: int, teams: int, computer: int, mask: int, fs: i
 ## 분기 시작: 순서(현금 많은 순)와 기본 결정(지난 분기 그대로)을 정한다
 func _begin_quarter() -> void:
 	var G: Dictionary = S.g
-	var idx := range(G.teams)
+	var idx := range(G.teams).filter(func(i): return not G.shops[i].get("bankrupt", false))   # 파산한 팀은 차례 없음
 	idx.sort_custom(func(a, b):
 		var ca: int = G.shops[a].cash
 		var cb: int = G.shops[b].cash
@@ -97,14 +103,14 @@ func default_draft(i: int, has_choice: bool) -> Dictionary:
 		d.make = r.make
 		d.promo = r.x.promo
 		d.mat = r.x.mat
-		d.rd = r.x.rd if st.menus < Model.MENU_MAX else 0
+		d.rd = r.x.rd if st.menus < Model.MENU_LIMIT else 0
 	d.choice = -1 if has_choice else 0      # -1: 아직 고르지 않음
 	return d
 
 
 # ---- 팀 차례 ----
 func begin_turns() -> void:
-	S.phase = "handoff"
+	S.phase = "handoff" if S.order.size() > 0 else "ready"
 	S.turn = 0
 	save()
 
@@ -222,6 +228,11 @@ func load_saved() -> bool:
 	if typeof(v) != TYPE_DICTIONARY or v.get("version", 0) != VERSION:
 		return false
 	S = v
+	Model.apply_opts(S.g)
+	# 예전 저장: 2호점 있음/없음(참·거짓) → 새 가게 수
+	for st in S.g.shops:
+		if typeof(st.branch) == TYPE_BOOL:
+			st.branch = 1 if st.branch else 0
 	return true
 
 
