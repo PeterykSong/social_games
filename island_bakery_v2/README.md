@@ -139,6 +139,17 @@ Godot_v4.8-stable_win64_console.exe --headless --path island_bakery_v2 --script 
 Godot_v4.8-stable_win64_console.exe --path island_bakery_v2 -- --shots=C:\temp\shots
 ```
 
+## 실행파일 만들기 (Windows)
+
+1. Godot 4.8 내보내기 템플릿을 설치합니다 (에디터의 "편집기 → 내보내기 템플릿 관리", 또는 공식 배포의 `Godot_v4.8-stable_export_templates.tpz`를 `%APPDATA%\Godot\export_templates\4.8.stable`에 풉니다).
+2. 이 폴더에서 아래를 실행하면 `build/섬마을빵집2.exe` 한 파일(약 100MB)이 생깁니다. 설정은 `export_presets.cfg`에 있습니다 (시험 파일 제외, 데이터를 exe 안에 넣음).
+
+```powershell
+godot --headless --path . --export-release "Windows" "build/섬마을빵집2.exe"
+```
+
+exe 하나만 교실 컴퓨터에 복사하면 설치 없이 실행됩니다. 글꼴은 Windows의 맑은 고딕을 씁니다. `build/`는 저장소에 올리지 않습니다.
+
 ## 파일
 
 | 파일 | 내용 |
