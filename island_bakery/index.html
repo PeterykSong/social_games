@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>섬마을 빵집 경영 실험</title>
+<meta name="claude:search" content="2~5개 팀이 섬마을 빵집을 하나씩 맡아 8~16분기 동안 가격, 생산량, 홍보, 직원, 오븐, 대출, 배당을 정하며 경쟁하는 턴제 경영 시뮬레이션. 서버 없이 교사 기기와 팀 기기가 짧은 코드로 결정과 결과를 주고받고, 팀은 매 분기 손익계산서, 재무상태표, 현금흐름표를 직접 채워 본다. 수요 법칙, 가격 경쟁, 광고 경쟁, 손익분기점, 흑자 도산, 담합, 기업의 사회적 책임을 다루는 중학생용 경제 수업 교구.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#18212b,#e8eef4);--soft:light-dark(#5b6773,#9fb0c0);--line:light-dark(#dfe5ea,#26323e);--panel:light-dark(#f3f6f8,#16212c);--accent:#ff7a1a;
+--t0:#e8590c;--t1:#1c7ed6;--t2:#2f9e44;--t3:#ae3ec9;--t4:#d6a100;--c0:#868e96;--c1:#5c7cfa;--fr:#c92a2a;--good:#11825a;--bad:#c0392b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;letter-spacing:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 0}
+header.top h1{margin:0;font-size:32px;line-height:1.05}
+header.top p{margin:0;color:var(--soft);font-size:15px;flex:1 1 280px}
+.home{font-size:14px;color:var(--soft);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.modebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--panel);border-radius:14px;padding:8px 12px;margin:0 0 12px;font-size:14.5px}
+.modebar b{font-family:Jua,sans-serif;font-weight:400;font-size:18px}
+.modebar .sp{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;margin:12px 0}
+.box{background:var(--panel);border-radius:14px;padding:12px 14px}
+.box h3{margin:0 0 8px;font-size:20px}
+.box h4{margin:10px 0 4px;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:500}
+.btn:hover{border-color:var(--soft)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;min-width:104px}
+.btn.small{min-height:36px;padding:0 10px;font-size:14px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:500}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+.chk:has(input:checked){border-color:var(--accent)}
+.chk:has(input:disabled){opacity:.5;cursor:not-allowed}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;padding:0 12px;border:0;background:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.seg button[disabled]{opacity:.4;cursor:not-allowed}
+.sl{display:grid;grid-template-columns:7em 1fr 6.5em;gap:10px;align-items:center;margin:6px 0}
+.sl input{width:100%;accent-color:var(--accent);height:28px}
+.sl output{font-weight:700;text-align:right}
+.field{display:grid;grid-template-columns:7em 1fr;gap:6px 10px;align-items:center;margin:8px 0}
+.field > label,.field > span.lb{font-weight:500}
+.step{display:inline-flex;align-items:center;gap:4px}
+.step button{min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:700}
+.step input,.num{width:7.5em;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);text-align:right;font-weight:700}
+.step output{min-width:5.5em;text-align:center;font-weight:700}
+.hint{color:var(--soft);font-size:13.5px;margin:4px 0 0}
+.note{font-size:13px;color:var(--soft)}
+.warn{color:var(--bad);font-weight:700;font-size:14px}
+.good{color:var(--good);font-weight:700}
+.big{font-family:Jua,sans-serif;font-size:40px;line-height:1.05;margin:0}
+.code{font:700 30px/1.2 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.06em;background:var(--bg);border:2px dashed var(--accent);border-radius:12px;padding:8px 14px;display:inline-block;user-select:all;word-break:break-all}
+.code.sm{font-size:20px;padding:4px 10px;border-width:1px}
+.codein{min-height:48px;width:min(100%,22em);border:2px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font:700 22px ui-monospace,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase}
+.codein:focus{border-color:var(--accent)}
+.msg{min-height:1.4em;font-size:14.5px;margin:4px 0 0}
+.msg.err{color:var(--bad);font-weight:700}.msg.ok{color:var(--good);font-weight:700}
+.news{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.ncard{background:var(--bg);border-radius:12px;padding:10px 12px;border-left:6px solid var(--c,var(--accent))}
+.ncard h4{margin:0 0 2px;font-size:19px}
+.ncard p{margin:0;font-size:14.5px}
+.ncard.choice{border-left-color:var(--t1)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips span{font-size:13.5px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--bg)}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pick button{min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:0 14px;font-family:Jua,sans-serif;font-size:17px}
+.pick button[aria-pressed=true]{border-color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 18%,var(--bg))}
+.tm::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:0}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t th,table.t td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left;white-space:normal}
+table.t thead th{font-size:13.5px;color:var(--soft);font-weight:500}
+.tblwrap{overflow-x:auto}
+.fs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.fs .box{background:var(--panel)}
+.fs table{font-size:14.5px}
+.fs td:first-child{font-size:14.5px}
+.fs tr.bold td{font-weight:700;border-top:2px solid var(--ink)}
+.fs tr.sub td:first-child{padding-left:20px;color:var(--soft)}
+.fs input.blank{width:9.5em;min-height:34px;border:2px solid var(--accent);border-radius:8px;padding:0 8px;text-align:right;background:var(--bg);font-weight:700}
+.fs input.blank.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--bg))}
+.fs input.blank.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--bg))}
+.fs .fx{display:block;font-size:12.5px;color:var(--bad);font-weight:400;white-space:normal;text-align:left}
+.fs .bs{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.ledger{margin:0;padding-left:20px;font-size:14.5px}
+.ledger li{margin:2px 0}
+.chart{position:relative;height:260px;background:var(--panel);border-radius:14px}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0;font-size:14px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.choicebox{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.choicebox button{min-height:110px;border:2px solid var(--line);border-radius:16px;background:var(--bg);padding:14px;text-align:left}
+.choicebox button b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:26px;margin-bottom:4px}
+.choicebox button:hover{border-color:var(--accent)}
+.status{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:700}
+.status.y{color:var(--good)}.status.n{color:var(--soft)}
+.locked{opacity:.55}
+.prev{display:grid;grid-template-columns:auto auto;gap:2px 14px;font-size:15px;justify-content:start}
+.prev b{text-align:right}
+section.sec{margin:26px 0}
+section.sec h2{font-size:30px;line-height:1.1;margin:0 0 6px}
+section.sec > p.lead{margin:0 0 12px;color:var(--soft);max-width:70ch}
+.more{display:grid;gap:8px}
+.more details{background:var(--panel);border-radius:12px;padding:0 14px}
+.more summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font-family:Jua,sans-serif;font-size:19px;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more summary::before{content:"▸";transition:transform .15s;color:var(--accent)}
+.more details[open] summary::before{transform:rotate(90deg)}
+.more .body{padding:0 0 12px;max-width:80ch}
+.more .body p,.more .body li{font-size:15.5px;margin:4px 0}
+.more .body ul{padding-left:20px;margin:4px 0}
+.more dl{margin:4px 0}.more dt{font-weight:700;margin-top:8px}.more dd{margin:0;font-size:15px}
+.gin{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:15.5px;resize:vertical}
+.hcard{background:var(--bg);border-radius:12px;padding:10px 14px;border-left:5px solid var(--accent);display:grid;gap:4px}
+.hcard h4{margin:0;font-size:19px}
+.hcard p{margin:0;font-size:15px}
+.award{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.award div{background:var(--bg);border-radius:12px;padding:10px 12px;border-top:5px solid var(--c,var(--accent))}
+.award h4{margin:0;font-size:18px}
+.award p{margin:2px 0 0;font-size:15px}
+.award b{font-family:Jua,sans-serif;font-weight:400;font-size:22px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;padding:16px;z-index:10}
+#modal.on{display:grid}
+#modal .sheet{background:var(--bg);color:var(--ink);border-radius:16px;max-width:980px;width:100%;max-height:90vh;overflow:auto;padding:18px 20px;border-top:6px solid var(--c,var(--accent))}
+#modal h3{font-size:26px;margin:0 0 6px;line-height:1.15}
+#modal .close{float:right;min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:20px}
+.mode{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin:20px 0}
+.mode button{border:2px solid var(--line);border-radius:18px;background:var(--panel);padding:22px;text-align:left;min-height:180px}
+.mode button:hover{border-color:var(--accent)}
+.mode button b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:30px;margin-bottom:6px}
+.qhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin:4px 0 8px}
+.qhead .big{font-size:36px}
+footer{padding:20px 0 40px;color:var(--soft);font-size:13.5px}
+@media(max-width:520px){.sl{grid-template-columns:1fr auto}.sl input{grid-column:1/-1;order:3}.field{grid-template-columns:1fr}.big,.qhead .big{font-size:28px}.code{font-size:22px}.fs .bs{grid-template-columns:1fr}}
+@media print{header.top,.modebar,#about,footer,.noprint{display:none!important}.box{break-inside:avoid}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <h1>섬마을 빵집: 팀별 경영 실험</h1>
+  <p>손님도, 가게도, 날씨도 똑같은 섬에서 팀마다 빵집을 하나씩 맡습니다. 한 분기(3개월)마다 값과 만들 개수, 홍보, 직원, 투자를 정하고, 재무제표로 결과를 읽습니다. 누가, 어떻게 가장 많이 벌까요?</p>
+  <a class="home" href="../">← 게임 목록</a>
+</header>
+
+<div id="app" aria-live="polite"></div>
+
+<section class="sec" id="about">
+  <h2>모형 더 알아보기</h2>
+  <p class="lead">제목을 누르면 펼쳐집니다. 숫자는 수업용으로 맞춘 값이며 실제 빵집의 수치가 아닙니다.</p>
+  <div class="more">
+    <details><summary>게임 규칙 한눈에 보기</summary><div class="body">
+      <ul>
+        <li><b>처음 상태:</b> 팀마다 자본금 3,000만 원(현금 2,000만 원 + 오븐 1대 1,000만 원), 직원 2명, 빚 없음.</li>
+        <li><b>손님:</b> 섬 전체 손님은 계절(1~3월 0.9, 4~6월 1.0, 7~9월 0.85, 10~12월 1.25)과 경기, 섬의 평균 빵값에 따라 정해집니다. 빵값이 쌀수록 섬 전체 손님이 조금 늘어납니다.</li>
+        <li><b>손님 나누기:</b> 빵집마다 "인기"를 계산해 손님을 나눕니다. 값이 쌀수록, 재료가 좋을수록, 홍보를 많이 할수록, 새 메뉴가 많을수록 인기가 높습니다. 값이 두 배면 인기는 4분의 1입니다.</li>
+        <li><b>홍보의 효과는 남습니다:</b> 인지도 = 지난 분기 인지도 × 0.6 + 이번 분기 홍보 단계. 홍보를 그만둬도 한동안 효과가 이어집니다.</li>
+        <li><b>빵이 모자라면:</b> 못 산 손님 중 절반은 다른 빵집에 가고, 절반은 그냥 돌아갑니다.</li>
+        <li><b>빵이 남으면:</b> 이번 분기에 만든 빵 중 남은 것의 절반은 냉동 반죽(재고)이 되어 다음 분기에 팔 수 있고, 나머지는 버립니다. 냉동 반죽도 한 분기 안에 못 팔면 버립니다.</li>
+        <li><b>만들 수 있는 양:</b> 오븐 한 대는 분기에 9,000개, 직원 한 명은 4,500개를 만듭니다. 둘 중 작은 쪽까지만 만들 수 있습니다.</li>
+        <li><b>돈이 모자라면:</b> 분기 말 현금이 0보다 적으면 은행이 100만 원 단위로 긴급 대출을 해 줍니다. 이자가 분기 6%로 비쌉니다.</li>
+        <li><b>연말 결산 결정:</b> 4·8·12분기 결과가 나온 뒤(5·9·13분기 결정 때) 한 해를 돌아보고 배당과 2호점을 정합니다.</li>
+      </ul>
+    </div></details>
+
+    <details><summary>재무제표 읽는 법</summary><div class="body">
+      <ul>
+        <li><b>손익계산서:</b> 이번 분기에 번 돈(매출)에서 쓴 돈(비용)을 빼 이익을 구합니다. 팔린 빵의 재료비만 비용이 되고, 오븐 값은 여러 분기에 나눠 비용이 됩니다(감가상각).</li>
+        <li><b>재무상태표:</b> 분기 말에 회사가 가진 것(자산)과, 그것을 마련한 돈이 어디서 왔는지(빌린 돈, 자본)를 나란히 적습니다. 왼쪽 합계와 오른쪽 합계는 언제나 같습니다.</li>
+        <li><b>현금흐름표:</b> 현금이 실제로 얼마나 들어오고 나갔는지 적습니다. 장사(영업), 오븐 사기(투자), 빌리고 갚고 배당하기(재무)로 나눕니다.</li>
+        <li><b>이익과 현금이 다른 이유:</b> ① 만든 빵의 재료비는 다 냈지만 남은 빵은 아직 비용이 아닙니다(재고). ② 단체 주문은 이번 분기 매출이지만 돈은 다음 분기에 받습니다(받을 돈). ③ 오븐 값은 산 분기에 현금으로 다 나가지만 비용은 조금씩 잡힙니다. ④ 대출과 배당은 현금을 바꾸지만 이익과는 상관없습니다.</li>
+      </ul>
+    </div></details>
+
+    <details><summary>사건 카드</summary><div class="body">
+      <ul id="eventlist"></ul>
+      <p class="note">사건은 판 번호와 게임 길이로 정해진 분기에 일어나며, 그 분기가 되어야 화면에 나타납니다. 선생님이 게임을 만들 때 끌 수 있습니다.</p>
+    </div></details>
+
+    <details><summary>한계: 이 결과를 그대로 믿으면 안 되는 이유</summary><div class="body">
+      <ul>
+        <li><b>손님은 더 복잡하게 고릅니다.</b> 이 게임의 손님은 값, 품질, 홍보, 메뉴만 봅니다. 실제로는 가게까지의 거리, 습관, 입소문, 맛도 중요합니다.</li>
+        <li><b>재무제표를 단순하게 만들었습니다.</b> 부가가치세, 퇴직금, 1년 단위 법인세 계산, 감가상각 방법 고르기, 갚을 날짜에 따른 빚 나누기 등이 없습니다.</li>
+        <li><b>세금은 분기마다 매깁니다.</b> 이익이 난 분기에만 10%를 냅니다. 실제 법인세는 1년 단위로 계산하고 손실도 반영합니다.</li>
+        <li><b>담합 적발 확률과 벌금은 수업용 값입니다.</b> 실제 과징금은 관련 매출액을 기준으로 정합니다.</li>
+        <li><b>계수는 맞춘 값입니다.</b> 가격 경쟁과 광고 경쟁의 딜레마, 흑자 도산처럼 배울 점이 잘 드러나도록 정했습니다.</li>
+      </ul>
+    </div></details>
+
+    <details><summary>실제 사례 더 보기</summary><div class="body">
+      <ul>
+        <li><b>동네 빵집과 프랜차이즈:</b> 한국에서는 대형 프랜차이즈 제과점이 늘면서 동네 빵집이 크게 줄었고, 2013년 제과점업이 중소기업 적합업종으로 지정되어 대기업 제과점의 새 점포 출점이 한동안 제한되었습니다.</li>
+        <li><b>가격 담합:</b> 공정거래위원회는 밀가루, 설탕 같은 식품 원재료 회사들이 값을 함께 올린 담합을 여러 차례 적발해 과징금을 매겼습니다.</li>
+        <li><b>흑자 도산:</b> 장부상 이익이 나도 외상으로 판 돈이 늦게 들어오거나 큰 투자를 한꺼번에 하면 갚을 돈이 모자라 문을 닫는 회사가 실제로 있습니다.</li>
+        <li><b>친환경 포장:</b> 여러 기업이 비용이 더 들어도 종이 빨대, 재활용 포장을 도입하고 이를 홍보에 씁니다.</li>
+      </ul>
+      <p class="note">사례의 세부 내용(연도, 회사, 금액)은 수업 전에 신문 기사나 공정거래위원회 보도자료로 확인해 주세요.</p>
+    </div></details>
+
+    <details><summary>토론 질문</summary><div class="body">
+      <ul>
+        <li>값을 내린 팀은 빵을 많이 팔았나요? 그런데 이익은 어땠나요? 모두가 값을 내리면 누가 이득을 볼까요?</li>
+        <li>모든 팀이 홍보를 많이 하면 누가 손님을 더 얻을까요? 홍보비는 누구에게 갔을까요?</li>
+        <li>담합 제안에 응한 팀과 거절한 팀 중 누가 더 벌었나요? 담합이 손님에게는 어떤 영향을 줄까요? 왜 법으로 막을까요?</li>
+        <li>이익이 났는데 현금이 모자란 분기가 있었나요? 왜 그랬을까요?</li>
+        <li>임금 인상 요구를 거절한 팀은 돈을 아꼈을까요? 친환경 포장은 손해였을까요?</li>
+        <li>배당을 많이 한 팀과 이익을 회사에 남긴 팀은 위기 때 어떻게 달랐나요?</li>
+      </ul>
+    </div></details>
+
+    <details><summary>용어 풀이</summary><div class="body">
+      <dl>
+        <dt>매출</dt><dd>물건을 팔고 받은(또는 받기로 한) 돈 전부.</dd>
+        <dt>매출원가</dt><dd>팔린 물건을 만드는 데 든 돈. 이 게임에서는 팔린 빵의 재료비.</dd>
+        <dt>영업이익</dt><dd>장사 자체로 번 돈. 매출에서 재료비, 인건비, 임대료, 홍보비, 감가상각비 등을 뺀 값.</dd>
+        <dt>순이익</dt><dd>영업이익에서 이자, 벌금, 세금까지 빼고 마지막에 남은 이익.</dd>
+        <dt>감가상각</dt><dd>오래 쓰는 물건(오븐)의 값을 쓰는 기간에 나눠 비용으로 잡는 것. 오븐 1,000만 원을 20분기 동안 50만 원씩.</dd>
+        <dt>재고</dt><dd>만들었지만 아직 팔리지 않은 물건. 회사의 자산입니다.</dd>
+        <dt>받을 돈(외상 매출금)</dt><dd>이미 팔았지만 아직 받지 못한 돈.</dd>
+        <dt>모은 이익(이익잉여금)</dt><dd>지금까지 번 순이익 중 배당하지 않고 회사에 남겨 둔 돈의 합.</dd>
+        <dt>배당</dt><dd>회사가 번 이익을 주인(주주)에게 나눠 주는 것.</dd>
+        <dt>손익분기점</dt><dd>이익도 손해도 없는 판매량. 이보다 많이 팔아야 이익이 납니다.</dd>
+        <dt>부채 비율</dt><dd>빌린 돈 ÷ 자본. 낮을수록 빚에 덜 기대는 튼튼한 회사입니다.</dd>
+        <dt>흑자 도산</dt><dd>장부에는 이익이 나는데 현금이 모자라 빚을 갚지 못하고 망하는 것.</dd>
+        <dt>담합</dt><dd>경쟁해야 할 회사들이 몰래 값을 함께 정하는 것. 「독점규제 및 공정거래에 관한 법률」로 금지됩니다.</dd>
+      </dl>
+    </div></details>
+
+    <details><summary>선생님께: 수업에서 쓰는 팁</summary><div class="body">
+      <ul>
+        <li><b>준비:</b> 교사 기기(프로젝터에 연결)에서 <b>교사용</b>을, 팀마다 기기 한 대에서 <b>팀용</b>을 엽니다. 인터넷은 글꼴에만 쓰이므로 없어도 됩니다.</li>
+        <li><b>한 분기 약 10분:</b> 팀 회의 5분 → 결정 코드 제출(칠판에 쓰거나 불러 주기) → 분기 진행 → 결과 코드 받아 재무제표 채우기 3분. 연말 결산 뒤에는 10분을 더 잡으세요.</li>
+        <li><b>코드:</b> 한 자를 잘못 쓰면 바로 알려 줍니다. O는 0으로, I와 L은 1로 읽어 줍니다. 코드를 내지 못한 팀은 <b>지난 분기 그대로</b>를 누르면 됩니다.</li>
+        <li><b>되돌리기:</b> 분기를 진행한 뒤에도 결과 화면에서 <b>이 분기 되돌리기</b>로 코드를 다시 받을 수 있습니다. 이미 결과 코드를 입력한 팀은 팀 기기에서 그 분기를 다시 입력해야 합니다.</li>
+        <li><b>기기를 바꾼 팀:</b> 교사 화면의 <b>팀 장부</b>에서 복구 코드 묶음을 보여 주고, 팀 기기의 <b>다른 기기에서 이어 하기</b>에 입력하게 하세요.</li>
+        <li><b>저장:</b> 두 기기 모두 브라우저에 자동 저장됩니다. 교사 기기는 <b>게임 파일 내보내기</b>로 다음 차시나 다른 기기에서 이어 할 수 있습니다.</li>
+        <li><b>정리 활동:</b> 같은 판 번호로 다른 반과 결과를 비교하면 "운"보다 "결정"이 결과를 가른다는 것을 볼 수 있습니다.</li>
+      </ul>
+    </div></details>
+  </div>
+</section>
+
+<footer>
+  모형은 수요 법칙(Marshall 1890), 차별화된 제품의 선택 모형(McFadden 1974), 가격 경쟁(Bertrand 1883), 광고와 품질(Dorfman & Steiner 1954), 담합(Stigler 1964), 효율 임금(Akerlof & Yellen 1986), 발생주의 회계의 기본 개념을 중학생 수준으로 단순화했습니다. 계수는 배울 점이 드러나도록 맞춘 값이며 실제 수치를 예측하지 않습니다. 서지 정보는 수업 전에 원문과 대조해 주세요. 프로토타입 v0.1.<br>
+  이 시뮬레이션은 Claude(Anthropic)로 작성했습니다. 문의: <a href="mailto:peteryksong@gmail.com">peteryksong@gmail.com</a>
+</footer>
+</div>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+/* ================= 1. 모형 (model/sim.py 와 같은 계산) ================= */
+const P_REF=2000,BASE=9000,SEASON=[.9,1,.85,1.25],EPS_TOTAL=.8,EPS_SHARE=2,NOISE=.05,SPILL=.5,
+  MAT=[600,800],QUAL=[1,1.15],PROMO_COST=[0,800000,1800000],BRAND_KEEP=.6,BRAND_EFF=.08,
+  OVEN_PRICE=10000000,OVEN_CAP=9000,OVEN_DEP=500000,WORKER_CAP=4500,WAGE0=3000000,RENT=1500000,
+  BRANCH_PRICE=15000000,BRANCH_DEP=375000,BRANCH_RENT=1000000,BRANCH_GROW=.4,
+  MENU_COST=1500000,MENU_P=.7,MENU_POP=1.15,MENU_MAX=2,RATE=[2,3],EMG_RATE=6,LOAN_MAX=50000000,TAX=10,
+  CAPITAL=30000000,START_CASH=20000000,MILLION=1000000;
+const EVENTS=['flour','order','cartel','eco','wage','franchise','rate','boom','slump'];
+const CHOICE=['order','cartel','eco','wage'],INFO=['flour','franchise','rate','boom','slump'];
+const FLOUR=1.4,ORDER_N=1500,ORDER_P=1600,ORDER_FINE=500,CARTEL_MIN=2800,CARTEL_FINE=5000000,CARTEL_CATCH=.25,CARTEL_REP=.9,
+  ECO_COST=100,ECO_POP=1.1,WAGE_UP=1.1,STRIKE=.8,BOOM=1.25,SLUMP=.8;
+const COMPUTER=[{name:'싼빵집',price:1700,promo:0,qual:0},{name:'광고빵집',price:2300,promo:2,qual:1}];
+const FRANCHISE={price:1900,pop:1,promo:1,grow:.5};
+
+const rint=x=>Math.floor(x+.5);
+function rand(gid,q,salt){
+  let a=(gid*7919+q*101+salt*13+1)>>>0;a=a+0x6D2B79F5|0;
+  let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;
+}
+function spread(n,lo,hi){if(!n)return[];if(n===1)return[rint((lo+hi)/2)];const o=[];for(let k=0;k<n;k++)o.push(rint(lo+k*(hi-lo)/(n-1)));return o}
+function shuffled(a,gid,salt){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rand(gid,0,salt+i)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function schedule(gid,L,mask){
+  const on=EVENTS.filter((e,i)=>mask>>i&1);
+  const ch=shuffled(CHOICE.filter(e=>on.includes(e)),gid,50);
+  let inf=shuffled(INFO.filter(e=>on.includes(e)),gid,70);
+  if(inf.includes('boom')&&inf.includes('slump')){
+    inf=inf.filter(e=>e!=='boom'&&e!=='slump');
+    const [first,second]=rand(gid,0,90)<.5?['boom','slump']:['slump','boom'];
+    const mid=Math.floor((inf.length+2)/2);
+    inf=[first,...inf.slice(0,mid-1),second,...inf.slice(mid-1)];
+  }
+  const S={};
+  spread(ch.length,2,L-1).forEach((q,i)=>(S[q]=S[q]||[]).push(ch[i]));
+  spread(inf.length,3,L).forEach((q,i)=>(S[q]=S[q]||[]).push(inf[i]));
+  return S;
+}
+function conditions(gid,L,mask,q){
+  const S=schedule(gid,L,mask),hap={};
+  for(const k in S)for(const e of S[k])if(+k<=q)hap[e]=+k;
+  const within=(e,n)=>e in hap&&q-hap[e]<n;
+  return {season:SEASON[(q-1)%4],econ:(within('boom',2)?BOOM:1)*(within('slump',3)?SLUMP:1),
+    flour:within('flour',2)?FLOUR:1,rate:'rate' in hap?RATE[1]:RATE[0],franchise:'franchise' in hap,events:S[q]||[],hap,
+    boom:within('boom',2),slump:within('slump',3),flourOn:within('flour',2)};
+}
+const newBakery=name=>({name,cash:START_CASH,ar:0,inv:0,inv_cost:0,ovens:1,book:OVEN_PRICE,branch:false,workers:2,wage:WAGE0,
+  loan:0,emg:0,retained:0,b:0,menus:0,dev:0,eco:false,strike:0,cartel:0,rep:0,member:false,cum_net:0,cum_div:0,hist:[]});
+const defDec=()=>({price:2000,make:8000,promo:0,qual:0,workers:2,buy:0,loan:0,menu:0,branch:0,div:0,choice:0});
+const yearEnd=q=>q>1&&q%4===1;
+const substitute=prev=>({...(prev||defDec()),buy:0,loan:0,menu:0,branch:0,div:0,choice:2});
+const DKEYS=Object.keys(defDec());
+const pickDec=d=>Object.fromEntries(DKEYS.map(k=>[k,d[k]]));
+
+function prepare(st,d0,cond,q){
+  const d=pickDec(d0);
+  d.workers=Math.max(1,Math.min(15,d.workers));
+  d.buy=Math.max(0,Math.min(3,6-st.ovens,d.buy));
+  const sq=yearEnd(q);
+  d.branch=sq&&d.branch&&!st.branch?1:0;
+  d.menu=d.menu&&st.dev===0&&st.menus<MENU_MAX?1:0;
+  const debt=st.loan+st.emg;
+  if(d.loan>0)d.loan=Math.max(0,Math.min(d.loan,Math.floor((LOAN_MAX-debt)/MILLION)));
+  else d.loan=-Math.min(-d.loan,Math.ceil(debt/MILLION))||0;
+  d.div=sq?Math.max(0,Math.min(d.div,Math.floor(Math.max(0,st.retained)/MILLION))):0;
+  d.price=Math.max(1000,Math.min(4000,Math.floor(d.price/100)*100));
+  if(st.cartel>0&&st.member)d.price=Math.max(d.price,CARTEL_MIN);
+  const ovens=st.ovens+d.buy+d.branch;
+  d.prod=(st.strike>0||(cond.events.includes('wage')&&d.choice===2))?STRIKE:1;
+  const cap=Math.min(ovens*OVEN_CAP,Math.floor(d.workers*WORKER_CAP*d.prod));
+  d.make=Math.max(0,Math.min(cap,Math.floor(d.make/100)*100));
+  d.cap=cap;d.ovensNow=ovens;
+  const b=BRAND_KEEP*st.b+d.promo;
+  const eco=st.eco||(cond.events.includes('eco')&&d.choice===1);
+  d.pop=QUAL[d.qual]*(1+BRAND_EFF*b)*MENU_POP**st.menus*(eco?ECO_POP:1)*(st.rep>0?CARTEL_REP:1);
+  d.local=(st.branch||d.branch)?1:0;
+  d.b=b;d.eco=eco;
+  const order=cond.events.includes('order')&&d.choice===1;
+  d.order=order?Math.min(ORDER_N,st.inv+d.make):0;
+  d.order_short=order?ORDER_N-d.order:0;
+  d.avail=st.inv+d.make-d.order;
+  return d;
+}
+function market(shops,cond,gid,q,n0){
+  const pbar=shops.reduce((s,x)=>s+x[0],0)/shops.length;
+  const noise=1+NOISE*(2*rand(gid,q,1)-1);
+  const k=cond.season*cond.econ*noise;
+  const Q=BASE*n0*k*(P_REF/pbar)**EPS_TOTAL;
+  const A=shops.map(([p,pop])=>pop*(P_REF/p)**EPS_SHARE);
+  const own=shops.map(([p,,,loc])=>loc?BASE*BRANCH_GROW*k*(P_REF/p)**EPS_TOTAL:0);
+  const tot=A.reduce((s,a)=>s+a,0);
+  const d=A.map((a,i)=>Q*a/tot+own[i]);
+  const first=d.map((x,i)=>Math.min(x,shops[i][2]));
+  const unmet=SPILL*d.reduce((s,x,i)=>s+Math.max(0,x-shops[i][2]),0);
+  const left=first.map((f,i)=>shops[i][2]-f);
+  const al=A.reduce((s,a,i)=>s+(left[i]>0?a:0),0);
+  const sold=A.map((a,i)=>{const extra=(left[i]>0&&al>0)?Math.min(left[i],unmet*a/al):0;return Math.min(shops[i][2],rint(first[i]+extra))});
+  return [sold,rint(Q+own.reduce((s,o)=>s+o,0))];
+}
+function settle(st,d,cond,sold,gid,q,team,fined){
+  const st0={inv:st.inv,inv_cost:st.inv_cost,workers:st.workers,wage:st.wage,menus:st.menus,dev:st.dev,loan:st.loan,emg:st.emg,ar:st.ar,retained:st.retained};
+  const rate=cond.rate;
+  const interest=Math.floor(st.loan*rate/100)+Math.floor(st.emg*EMG_RATE/100);
+  const fired=Math.max(0,st.workers-d.workers);
+  const severance=Math.floor(fired*st.wage/2);
+  const refused=cond.events.includes('wage')&&d.choice===2;
+  if(cond.events.includes('wage')&&d.choice===1)st.wage=rint(st.wage*WAGE_UP);
+  const wages=d.workers*st.wage;
+  const capex=d.buy*OVEN_PRICE+d.branch*BRANCH_PRICE;
+  st.ovens+=d.buy+d.branch;
+  st.branch=st.branch||!!d.branch;
+  st.book+=capex;
+  const br=st.branch?1:0;
+  const dep=Math.min(st.book,(st.ovens-br)*OVEN_DEP+br*BRANCH_DEP);
+  st.book-=dep;
+  const rent=RENT+BRANCH_RENT*br;
+  const promo=PROMO_COST[d.promo];
+  const dev=(d.menu||st.dev>0)?MENU_COST:0;
+  const borrow=d.loan>0?d.loan*MILLION:0;
+  const repay=d.loan<0?Math.min(-d.loan*MILLION,st.loan+st.emg):0;
+  const fromEmg=Math.min(repay,st.emg);
+  st.emg-=fromEmg;st.loan-=repay-fromEmg;st.loan+=borrow;
+  const div=d.div*MILLION;
+  st.eco=d.eco;
+  const m=rint(MAT[d.qual]*cond.flour)+(st.eco?ECO_COST:0);
+  const material=d.make*m;
+  const out=d.order+sold;
+  const invUsed=Math.min(st.inv,out),newUsed=out-invUsed;
+  const cogs=invUsed*st.inv_cost+newUsed*m;
+  const wasteOldN=st.inv-invUsed,wasteOld=wasteOldN*st.inv_cost;
+  const leftNew=d.make-newUsed,keep=Math.floor(leftNew/2);
+  const waste=wasteOld+(leftNew-keep)*m;
+  st.inv=keep;st.inv_cost=m;
+  const salesCash=sold*d.price,orderRev=d.order*ORDER_P,revenue=salesCash+orderRev;
+  const collected=st.ar;st.ar=orderRev;
+  const sga=wages+severance+rent+promo+dep+dev;
+  const op=revenue-cogs-waste-sga;
+  const fine=fined?CARTEL_FINE:0,penalty=d.order_short*ORDER_FINE;
+  const pretax=op-interest-fine-penalty;
+  const tax=Math.floor(Math.max(0,pretax)*TAX/100);
+  const net=pretax-tax;
+  const cash0=st.cash,opIn=salesCash+collected;
+  const opOut=material+wages+severance+rent+promo+dev+interest+tax+fine+penalty;
+  st.cash=cash0+opIn-opOut-capex+borrow-repay-div;
+  let emg=0;
+  if(st.cash<0){emg=Math.ceil(-st.cash/MILLION)*MILLION;st.emg+=emg;st.cash+=emg}
+  st.retained+=net-div;st.cum_net+=net;st.cum_div+=div;
+  st.workers=d.workers;st.b=d.b;
+  if(d.menu)st.dev=2;
+  let menuDone=null;
+  if(st.dev>0){st.dev-=1;if(st.dev===0){menuDone=rand(gid,q,20+team)<MENU_P;if(menuDone)st.menus+=1}}
+  st.strike=refused?1:Math.max(0,st.strike-1);
+  st.cartel=Math.max(0,st.cartel-1);st.rep=Math.max(0,st.rep-1);
+  if(fined){st.cartel=0;st.rep=4}
+  const invVal=st.inv*st.inv_cost,assets=st.cash+st.ar+invVal+st.book,debt=st.loan+st.emg,equity=CAPITAL+st.retained;
+  if(assets!==debt+equity)throw new Error(`장부가 맞지 않습니다: ${st.name} ${q}분기 ${assets} ≠ ${debt+equity}`);
+  const rec={q,price:d.price,make:d.make,cap:d.cap,sold,order:d.order,
+    income:{revenue,sales:salesCash,order:orderRev,cogs,waste,gross:revenue-cogs-waste,wages:wages+severance,rent,promo,dep,dev,op,interest,fine:fine+penalty,pretax,tax,net},
+    balance:{cash:st.cash,ar:st.ar,inv:invVal,equip:st.book,assets,loan:debt,capital:CAPITAL,retained:st.retained,equity},
+    cash:{start:cash0,op_in:opIn,op_out:opOut,op:opIn-opOut,inv:-capex,fin:borrow+emg-repay-div,borrow,emg,repay,div,end:st.cash},
+    x:{d,st0,m,material,invUsed,newUsed,wasteOldN,leftNew,keep,collected,fired,severance,wage:st.wage,refused,menuDone,fined,penalty,fine,
+      rate,emgRate:EMG_RATE,salesCash,orderRev,cond,menus:st.menus,dev:st.dev,ovens:st.ovens,branch:st.branch}};
+  st.hist.push(rec);
+  return rec;
+}
+function newGame(G){
+  const shops=[];for(let i=0;i<G.teams;i++)shops.push(newBakery(G.names?.[i]||`${i+1}팀`));
+  for(let k=0;k<G.comp;k++)shops.push(newBakery(COMPUTER[k].name));
+  return {G,q:0,shops,n0:G.teams+G.comp,fb:0,log:[]};
+}
+function computerDecision(k,cond){
+  const c=COMPUTER[k],expect=rint(BASE*cond.season*cond.econ);
+  return {...defDec(),price:c.price,promo:c.promo,qual:c.qual,make:Math.min(OVEN_CAP,Math.floor(expect/100)*100),choice:cond.events.includes('wage')?1:2};
+}
+function playQuarter(g,decisions,subst){
+  g.q+=1;const q=g.q,G=g.G,gid=G.gid;
+  const cond=conditions(gid,G.len,G.mask,q);
+  const ds=[...decisions,...g.shops.slice(G.teams).map((s,k)=>computerDecision(k,cond))];
+  const prep=g.shops.map((s,i)=>prepare(s,ds[i],cond,q));
+  const offers=prep.map(p=>[p.price,p.pop,p.avail,p.local]);
+  if(cond.franchise){g.fb=BRAND_KEEP*g.fb+FRANCHISE.promo;offers.push([FRANCHISE.price,FRANCHISE.pop*(1+BRAND_EFF*g.fb),1e9,0])}
+  const n0=g.n0+(cond.franchise?FRANCHISE.grow:0);
+  const [sold,total]=market(offers,cond,gid,q,n0);
+  let formed=false;
+  if(cond.events.includes('cartel'))formed=ds.slice(0,G.teams).filter(d=>d.choice===1).length>=2;
+  const active=g.shops.map((s,i)=>s.cartel>0&&s.member?i:-1).filter(i=>i>=0);
+  const caught=active.length>0&&rand(gid,q,7)<CARTEL_CATCH;
+  const avg=rint(prep.reduce((s,p)=>s+p.price,0)/prep.length/100)*100;
+  const out=[];
+  g.shops.forEach((s,i)=>{
+    const fined=caught&&active.includes(i);
+    settle(s,prep[i],cond,sold[i],gid,q,i,fined);
+    if(formed&&i<G.teams){s.member=ds[i].choice===1;if(s.member)s.cartel=2}
+    if(i<G.teams)out.push({gid,q,team:i,sold:sold[i],total:Math.min(total,262143),avg,formed:formed&&s.member,fined,
+      subst:!!subst?.[i],check:decisionCheck(gid,q,i,ds[i])});
+  });
+  g.log.push({q,cond,total,avg,sold,franchise:cond.franchise?sold[sold.length-1]:0,formed,caught,ds});
+  return out;
+}
+
+/* ================= 2. 코드 ================= */
+const ALPHA='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const START_W=[10,2,2,2,9],DEC_W=[10,4,3,5,9,2,1,4,2,6,1,1,5,2],RES_W=[10,4,3,16,18,5,1,1,1,5];
+const sum=a=>a.reduce((s,x)=>s+x,0);
+function pack(fields){
+  let bits='';
+  for(const [v,n] of fields){if(!(Number.isInteger(v)&&v>=0&&v<2**n))throw new Error('코드에 담을 수 없는 값: '+v);bits+=v.toString(2).padStart(n,'0')}
+  bits+='0'.repeat((5-bits.length%5)%5);
+  const g=[];for(let i=0;i<bits.length;i+=5)g.push(parseInt(bits.slice(i,i+5),2));
+  const chk=g.reduce((s,x,i)=>s+(2*i+1)*x,0)%32;
+  return [...g,chk].map(x=>ALPHA[x]).join('').match(/.{1,4}/g).join('-');
+}
+const clean=code=>String(code).toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-Z]/g,'');
+const codeLen=w=>Math.ceil(sum(w)/5)+1;
+function unpack(code,widths){
+  const s=clean(code);
+  if(s.length!==codeLen(widths))throw new Error(`${codeLen(widths)}자여야 합니다 (지금 ${s.length}자)`);
+  const g=[...s].map(c=>ALPHA.indexOf(c));
+  if(g.some(x=>x<0))throw new Error('쓸 수 없는 글자가 있습니다');
+  const data=g.slice(0,-1);
+  if(data.reduce((t,x,i)=>t+(2*i+1)*x,0)%32!==g[g.length-1])throw new Error('코드가 맞지 않습니다. 한 글자씩 다시 확인해 주세요');
+  const bits=data.map(x=>x.toString(2).padStart(5,'0')).join('');
+  let i=0;return widths.map(n=>{const v=parseInt(bits.slice(i,i+n),2);i+=n;return v});
+}
+const startCode=G=>pack([[G.gid,10],[(G.len-8)/4,2],[G.teams-2,2],[G.comp,2],[G.mask,9]].map(([v,n])=>[v,n]));
+function readStart(code){const [gid,l,t,c,mask]=unpack(code,START_W);if(l>2||c>2||!gid)throw new Error('시작 코드가 아닙니다');return {gid,len:8+4*l,teams:t+2,comp:c,mask}}
+function decisionCode(gid,q,team,d){
+  return pack([[gid,10],[q-1,4],[team,3],[(d.price-1000)/100,5],[d.make/100,9],[d.promo,2],[d.qual,1],[d.workers,4],[d.buy,2],[d.loan+31,6],[d.menu,1],[d.branch,1],[d.div,5],[d.choice,2]]);
+}
+function readDecision(code){
+  const [gid,q,team,p,mk,pr,ql,w,b,ln,mn,br,dv,ch]=unpack(code,DEC_W);
+  return {gid,q:q+1,team,d:{price:1000+100*p,make:100*mk,promo:pr,qual:ql,workers:w,buy:b,loan:ln-31,menu:mn,branch:br,div:dv,choice:ch}};
+}
+const decisionCheck=(gid,q,team,d)=>ALPHA.indexOf(decisionCode(gid,q,team,d).slice(-1));
+const resultCode=r=>pack([[r.gid,10],[r.q-1,4],[r.team,3],[Math.min(r.sold,65535),16],[r.total,18],[(r.avg-1000)/100,5],[+r.formed,1],[+r.fined,1],[+r.subst,1],[r.check,5]]);
+function readResult(code){
+  const [gid,q,team,sold,total,avg,formed,fined,subst,check]=unpack(code,RES_W);
+  return {gid,q:q+1,team,sold,total,avg:1000+100*avg,formed:!!formed,fined:!!fined,subst:!!subst,check};
+}
+function kindOf(code){const n=clean(code).length;return n===codeLen(START_W)?'start':n===codeLen(DEC_W)?'decision':n===codeLen(RES_W)?'result':''}
+
+/* ================= 3. 팀 장부 다시 계산 ================= */
+// 팀 기기: 시작 설정 + 내가 쓴 결정 + 결과 코드만으로 장부를 처음부터 다시 만든다
+function teamBooks(T){
+  const st=newBakery(T.name||`${T.team+1}팀`),recs=[];
+  for(let i=0;i<T.res.length;i++){
+    const q=i+1,cond=conditions(T.gid,T.len,T.mask,q),r=T.res[i];
+    const d=prepare(st,T.used[i],cond,q);
+    recs.push(settle(st,d,cond,r.sold,T.gid,q,T.team,r.fined));
+    if(r.formed){st.member=true;st.cartel=2}
+  }
+  return {st,recs};
+}
+function teacherBooks(G){
+  const g=newGame(G),outs=[];
+  for(let i=0;i<G.played;i++)outs.push(playQuarter(g,G.dec[i],G.subst[i]));
+  return {g,outs};
+}
+
+/* ================= 4. 화면 공통 ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('ko-KR');
+const won=n=>fmt(n)+'원';
+const man=n=>{const v=n/10000;return (v<0?'−':'')+Math.abs(v).toLocaleString('ko-KR',{maximumFractionDigits:Math.abs(v)<100?1:0})+'만 원'};
+const pct=x=>(x*100).toLocaleString('ko-KR',{maximumFractionDigits:1})+'%';
+const parseNum=s=>{const t=String(s).replace(/[−–]/g,'-').replace(/[,\s원]/g,'');return /^-?\d+$/.test(t)?parseInt(t,10):NaN};
+const SEASON_NAME=['1~3월','4~6월','7~9월','10~12월'];
+const qName=q=>`${Math.ceil(q/4)}년차 ${(q-1)%4+1}분기`;
+const qLong=q=>`${qName(q)} (${SEASON_NAME[(q-1)%4]})`;
+const TCOL=i=>`var(--t${i})`;
+const shopCol=(G,i)=>i<G.teams?TCOL(i):`var(--c${i-G.teams})`;
+const EV={
+  flour:{t:'밀가루 값 급등',d:'이번 분기와 다음 분기에 재료비가 1.4배가 됩니다. 값을 올릴까요, 이익을 줄이고 버틸까요?'},
+  order:{t:'큰 단체 주문',d:'학교 행사에서 빵 1,500개를 개당 1,600원에 주문했습니다. 돈은 다음 분기에 받습니다(받을 돈). 빵이 모자라 못 보내면 개당 500원을 물어 줍니다.',yes:'주문 받기',no:'거절하기',yd:'만들 개수에 1,500개를 더 넣으세요. 단체 주문에 먼저 보내고 남은 빵을 손님에게 팝니다.',nd:'평소대로 장사합니다.'},
+  cartel:{t:'"같이 값을 올리자"는 제안',d:'다른 빵집이 다음 두 분기 동안 모두 2,800원 이상 받자고 몰래 제안했습니다. 두 팀 이상 응하면 약속이 됩니다. 들키면(분기마다 25%) 벌금 500만 원을 내고 4분기 동안 나쁜 소문이 납니다.',yes:'응한다',no:'거절한다',yd:'약속이 되면 다음 두 분기 동안 2,800원보다 싸게 팔 수 없습니다. 담합은 법으로 금지되어 있습니다.',nd:'값은 우리가 정합니다.'},
+  eco:{t:'친환경 포장',d:'종이 포장으로 바꾸면 빵 한 개당 100원이 더 들지만 손님이 좋아합니다(인기 1.1배). 한 번 바꾸면 끝까지 갑니다.',yes:'도입한다',no:'안 한다',yd:'이번 분기부터 재료비 +100원, 인기 1.1배.',nd:'지금 포장을 그대로 씁니다.'},
+  wage:{t:'직원들의 임금 인상 요구',d:'직원들이 임금을 10% 올려 달라고 합니다. 거절하면 이번 분기와 다음 분기에 직원들이 덜 만듭니다(생산 능력 0.8배).',yes:'올려 준다',no:'거절한다',yd:'임금이 분기 300만 원에서 330만 원으로(끝까지).',nd:'이번 분기와 다음 분기 직원 한 명이 3,600개만 만듭니다.'},
+  franchise:{t:'대형 프랜차이즈 진출',d:'1,900원에 홍보까지 하는 큰 빵집이 섬에 들어와 끝까지 장사합니다. 섬에 손님이 조금 늘지만 나눠 가져야 합니다.'},
+  rate:{t:'금리 인상',d:'은행 대출 이자가 분기 2%에서 3%로 오릅니다(끝까지).'},
+  boom:{t:'빵 유행',d:'이번 분기와 다음 분기에 섬 사람들이 빵을 1.25배 더 찾습니다.'},
+  slump:{t:'경기 침체',d:'이번 분기부터 세 분기 동안 섬 전체 손님이 0.8배로 줄어듭니다.'},
+};
+$('eventlist').innerHTML=EVENTS.map(e=>`<li><b>${EV[e].t}</b>${CHOICE.includes(e)?' (팀이 고름)':''}: ${EV[e].d}</li>`).join('');
+function newsCards(cond,q,opts={}){
+  const c=[];
+  for(const e of cond.events)c.push(`<div class="ncard${CHOICE.includes(e)?' choice':''}" style="--c:${CHOICE.includes(e)?'var(--t1)':'var(--accent)'}"><h4>${CHOICE.includes(e)?'선택 사건 · ':'새 소식 · '}${EV[e].t}</h4><p>${EV[e].d}</p></div>`);
+  if(!c.length)c.push(`<div class="ncard" style="--c:var(--line)"><h4>새 소식 없음</h4><p>이번 분기에는 특별한 사건이 없습니다.</p></div>`);
+  return `<div class="news">${c.join('')}</div>${condChips(cond,q)}`;
+}
+function condChips(cond,q){
+  const ch=[`계절 손님 ×${cond.season}`];
+  if(cond.boom)ch.push('빵 유행 ×1.25');if(cond.slump)ch.push('경기 침체 ×0.8');
+  if(cond.flourOn)ch.push('밀가루 값 ×1.4');
+  ch.push(`대출 이자 분기 ${cond.rate}%`);
+  if(cond.franchise)ch.push('프랜차이즈 영업 중');
+  if(yearEnd(q))ch.push('연말 결산 결정: 배당·2호점');
+  return `<div class="chips">${ch.map(x=>`<span>${x}</span>`).join('')}</div>`;
+}
+function lineChart(cv,series,{fmtY=fmt,xs=null,zero=true}={}){
+  const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;if(!r.width)return;
+  cv.width=r.width*dpr;cv.height=r.height*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  const W=r.width,H=r.height,L=70,R=14,T=14,B=30;
+  const css=getComputedStyle(document.body),ink=css.getPropertyValue('--soft'),line=css.getPropertyValue('--line');
+  const all=series.flatMap(s=>s.vals).filter(v=>v!=null);if(!all.length)return;
+  let lo=Math.min(...all,zero?0:Infinity),hi=Math.max(...all,zero?0:-Infinity);if(hi===lo){hi+=1;lo-=1}
+  // 눈금: 1, 2, 5 × 10^k 단위로 끊는다
+  const raw=(hi-lo)/4,mag=10**Math.floor(Math.log10(raw)),stp=[1,2,5,10].map(x=>x*mag).find(x=>x>=raw);
+  lo=Math.floor(lo/stp)*stp;hi=Math.ceil(hi/stp)*stp;
+  const n=Math.max(...series.map(s=>s.vals.length));
+  const X=i=>L+(n<=1?0:(W-L-R)*i/(n-1)),Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  c.font='12px "Noto Sans KR",sans-serif';c.fillStyle=ink;c.strokeStyle=line;c.lineWidth=1;
+  for(let v=lo;v<=hi+stp/2;v+=stp){const y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.textAlign='right';c.fillText(fmtY(Math.round(v*1e6)/1e6),L-6,y+4)}
+  if(lo<0&&hi>0){c.strokeStyle=ink;c.beginPath();c.moveTo(L,Y(0));c.lineTo(W-R,Y(0));c.stroke()}
+  c.textAlign='center';for(let i=0;i<n;i++)if(n<=16||i%2===0)c.fillText(xs?xs[i]:i+1,X(i),H-10);
+  for(const s of series){
+    c.strokeStyle=s.color;c.fillStyle=s.color;c.lineWidth=2.5;c.setLineDash(s.dash?[6,4]:[]);c.beginPath();
+    s.vals.forEach((v,i)=>{if(v==null)return;i?c.lineTo(X(i),Y(v)):c.moveTo(X(i),Y(v))});c.stroke();c.setLineDash([]);
+    s.vals.forEach((v,i)=>{if(v==null)return;c.beginPath();c.arc(X(i),Y(v),3,0,7);c.fill()});
+  }
+}
+const colorOf=v=>v.startsWith('var(')?getComputedStyle(document.body).getPropertyValue(v.slice(4,-1)).trim():v;
+const legend=series=>series.map(s=>`<span style="--c:${s.c}">${esc(s.name)}</span>`).join('');
+function openModal(html,c='var(--accent)'){$('sheet').style.setProperty('--c',c);$('sheet').innerHTML=`<button class="close" data-close aria-label="닫기">×</button>`+html;$('modal').classList.add('on');$('sheet').querySelector('[data-close]').focus()}
+function closeModal(){$('modal').classList.remove('on')}
+$('modal').addEventListener('click',e=>{if(e.target===$('modal')||e.target.closest('[data-close]'))closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+const copy=(text,el)=>navigator.clipboard.writeText(text).then(()=>{if(el)el.textContent='복사됨'},()=>{if(el)el.textContent='복사 실패'});
+
+/* 재무제표 표 (팀 실습과 교사 장부 보기에 같이 쓴다) */
+const LINES={
+  i:[['revenue','매출 (빵 판 돈)',1,'판매 개수 × 가격 + 단체 주문 개수 × 1,600원'],['cogs','매출원가 (팔린 빵의 재료비)',0,'팔린 빵 개수 × 빵 한 개 재료비. 냉동 반죽에서 판 빵은 지난 분기 재료비로 계산'],['waste','버린 빵',0,'버린 빵 개수 × 빵 한 개 재료비'],
+    ['gross','매출총이익',1,'매출 − 매출원가 − 버린 빵'],['wages','인건비',2,'직원 수 × 임금 (+ 내보낸 직원 위로금)'],['rent','임대료',2],['promo','홍보비',2],['dep','감가상각비 (오븐이 낡은 만큼)',2,'오븐 한 대 50만 원 (2호점은 37.5만 원)'],['dev','개발비',2],
+    ['op','영업이익',1,'매출총이익 − 인건비 − 임대료 − 홍보비 − 감가상각비 − 개발비'],['interest','이자비용',2,'분기 초 대출 × 이자율 (긴급 대출은 6%)'],['fine','벌금·위약금',2],
+    ['pretax','세전이익',1,'영업이익 − 이자비용 − 벌금·위약금'],['tax','세금',2,'세전이익이 0보다 크면 그 10% (1원 아래 버림), 아니면 0'],['net','순이익',1,'세전이익 − 세금']],
+  b:[['cash','현금',0,'현금흐름표의 분기 말 현금'],['ar','받을 돈 (외상)',0,'이번 분기 단체 주문 매출 (다음 분기에 받음)'],['inv','재고 (냉동 반죽)',0,'남은 빵의 절반 × 이번 분기 재료비'],['equip','설비 (오븐·2호점)',0,'지난 분기 설비 + 이번에 산 것 − 감가상각비'],['assets','자산 합계',1,'현금 + 받을 돈 + 재고 + 설비']],
+  e:[['loan','빌린 돈 (대출)',0,'대출 + 긴급 대출'],['capital','자본금',0],['retained','모은 이익 (이익잉여금)',0,'지난 분기 모은 이익 + 이번 분기 순이익 − 배당'],['equity','부채와 자본 합계',1,'빌린 돈 + 자본금 + 모은 이익. 자산 합계와 같아야 합니다']],
+  c:[['start','분기 초 현금',0],['op_in','들어온 돈: 빵 판 돈 (지난 분기 외상 포함)',2,'현금으로 판 매출 + 지난 분기 받을 돈'],['op_out','나간 돈: 재료비·인건비·임대료·홍보비·개발비·이자·세금·벌금',2,'만든 빵 전부의 재료비 + 인건비 + 임대료 + 홍보비 + 개발비 + 이자 + 세금 + 벌금·위약금'],['op','영업활동 현금흐름',1,'들어온 돈 − 나간 돈'],
+    ['inv','투자활동 현금흐름 (오븐·2호점)',1,'− (오븐 값 + 2호점 값)'],['fin','재무활동 현금흐름 (대출·상환·배당)',1,'빌린 돈 + 긴급 대출 − 갚은 돈 − 배당'],['end','분기 말 현금',1,'분기 초 현금 + 영업 + 투자 + 재무']],
+};
+const BLANKS={easy:['i.revenue','i.gross','i.net'],normal:['i.revenue','i.gross','i.op','i.tax','i.net','b.cash','e.retained','b.assets'],
+  hard:['i.revenue','i.cogs','i.gross','i.op','i.pretax','i.tax','i.net','b.cash','b.inv','b.assets','e.retained','e.equity','c.op','c.inv','c.fin','c.end']};
+const LEVEL_NAME={easy:'쉬움',normal:'보통',hard:'어려움'};
+const recVal=(rec,key)=>{const [s,k]=key.split('.');return s==='i'?rec.income[k]:s==='c'?rec.cash[k]:rec.balance[k]};
+function stmtRows(rec,sect,P){
+  return LINES[sect].map(([k,label,kind,fx])=>{
+    const key=sect+'.'+k,v=recVal(rec,key),blank=P&&P.blanks.includes(key)&&!P.shown;
+    let cell=won(v);
+    if(blank){const val=P.vals[key]??'',st=P.checked&&val!==''?(parseNum(val)===v?'right':'wrong'):'';
+      cell=`<input class="blank ${st}" data-blank="${key}" inputmode="numeric" value="${esc(val)}" aria-label="${esc(label)}" placeholder="?">${st==='wrong'&&fx?`<span class="fx">힌트: ${esc(fx)}</span>`:''}`}
+    return `<tr class="${kind===1?'bold':kind===2?'sub':''}"><td>${esc(label)}</td><td>${cell}</td></tr>`;
+  }).join('');
+}
+function statements(rec,P){
+  return `<div class="fs">
+    <div class="box"><h3>손익계산서 <span class="note">${qName(rec.q)}에 번 것과 쓴 것</span></h3><div class="tblwrap"><table class="t">${stmtRows(rec,'i',P)}</table></div></div>
+    <div class="box"><h3>재무상태표 <span class="note">${qName(rec.q)} 말</span></h3>
+      <h4>자산 (가진 것)</h4><div class="tblwrap"><table class="t">${stmtRows(rec,'b',P)}</table></div>
+      <h4>부채와 자본 (어디서 왔나)</h4><div class="tblwrap"><table class="t">${stmtRows(rec,'e',P)}</table></div></div>
+    <div class="box"><h3>현금흐름표 <span class="note">현금이 실제로 들고 난 것</span></h3><div class="tblwrap"><table class="t">${stmtRows(rec,'c',P)}</table></div></div>
+  </div>`;
+}
+function ledger(rec){
+  const x=rec.x,d=x.d,s0=x.st0,L=[];
+  if(rec.cash.start!==START_CASH||rec.q>1)L.push(`분기 초 현금 ${won(rec.cash.start)}.`);
+  if(x.fired)L.push(`직원 ${x.fired}명을 내보냈다. 위로금 ${won(x.severance)} (임금의 절반).`);
+  if(d.workers>s0.workers)L.push(`직원 ${d.workers-s0.workers}명을 새로 뽑았다.`);
+  if(x.cond.events.includes('wage'))L.push(d.choice===1?`임금 인상 요구를 받아들였다. 직원 한 명 임금 ${won(x.wage)}.`:'임금 인상 요구를 거절했다. 이번 분기와 다음 분기 생산 능력 0.8배.');
+  if(d.buy)L.push(`오븐 ${d.buy}대를 ${won(d.buy*OVEN_PRICE)}에 샀다 (현금, 설비).`);
+  if(d.branch)L.push(`2호점을 ${won(BRANCH_PRICE)}에 열었다 (오븐 1대 포함, 현금, 설비).`);
+  if(rec.cash.borrow)L.push(`은행에서 ${won(rec.cash.borrow)}을 빌렸다.`);
+  if(rec.cash.repay)L.push(`빚 ${won(rec.cash.repay)}을 갚았다${s0.emg?' (긴급 대출부터)':''}.`);
+  if(rec.income.interest)L.push(`이자 ${won(rec.income.interest)}을 냈다 (분기 초 대출 ${won(s0.loan)} × ${x.rate}%${s0.emg?` + 긴급 대출 ${won(s0.emg)} × 6%`:''}).`);
+  L.push(`빵 ${fmt(d.make)}개를 만들었다. 재료비 ${won(x.m)} × ${fmt(d.make)}개 = ${won(x.material)} (현금).`);
+  if(s0.inv)L.push(`지난 분기 냉동 반죽 ${fmt(s0.inv)}개(개당 ${won(s0.inv_cost)})가 있었다.`);
+  if(d.order)L.push(`단체 주문에 빵 ${fmt(d.order)}개를 1,600원에 보냈다. 매출 ${won(x.orderRev)}, 돈은 다음 분기에 받는다.`);
+  if(d.order_short)L.push(`단체 주문 ${fmt(d.order_short)}개를 못 보내 위약금 ${won(x.penalty)}을 냈다.`);
+  L.push(`손님에게 빵 ${fmt(rec.sold)}개를 ${won(d.price)}에 팔았다. ${won(x.salesCash)} (현금).`);
+  if(x.collected)L.push(`지난 분기 단체 주문 대금 ${won(x.collected)}을 받았다.`);
+  L.push(`팔린 빵 ${fmt(x.invUsed+x.newUsed)}개 중 냉동 반죽에서 ${fmt(x.invUsed)}개, 이번에 만든 빵에서 ${fmt(x.newUsed)}개.`);
+  if(x.wasteOldN)L.push(`못 판 냉동 반죽 ${fmt(x.wasteOldN)}개를 버렸다.`);
+  if(x.leftNew)L.push(`이번에 만든 빵 ${fmt(x.leftNew)}개가 남아 ${fmt(x.keep)}개는 냉동 반죽(재고)으로, ${fmt(x.leftNew-x.keep)}개는 버렸다.`);
+  L.push(`직원 ${d.workers}명 임금 ${won(d.workers*x.wage)}, 임대료 ${won(rec.income.rent)}${rec.income.promo?`, 홍보비 ${won(rec.income.promo)}`:''}${rec.income.dev?`, 새 메뉴 개발비 ${won(rec.income.dev)}`:''}을 냈다 (현금).`);
+  L.push(`오븐${x.branch?'과 2호점':''}이 낡아 감가상각비 ${won(rec.income.dep)} (현금은 나가지 않음).`);
+  if(x.fined)L.push(`담합이 적발되어 벌금 ${won(CARTEL_FINE)}을 냈다.`);
+  L.push(rec.income.tax?`세금 ${won(rec.income.tax)}을 냈다 (세전이익의 10%).`:'세전이익이 0 이하라 세금이 없다.');
+  if(rec.cash.div)L.push(`팀(주주)에게 배당 ${won(rec.cash.div)}을 주었다.`);
+  if(rec.cash.emg)L.push(`현금이 모자라 긴급 대출 ${won(rec.cash.emg)}이 자동으로 들어왔다.`);
+  if(x.menuDone===true)L.push('새 메뉴 개발에 성공했다! 다음 분기부터 인기 1.15배.');
+  if(x.menuDone===false)L.push('새 메뉴 개발이 실패했다.');
+  return `<ol class="ledger">${L.map(l=>`<li>${l}</li>`).join('')}</ol>`;
+}
+function annualRec(recs,y){
+  const qs=recs.slice(4*(y-1),4*y);if(qs.length<4)return null;
+  const inc={};for(const [k] of LINES.i)inc[k]=sum(qs.map(r=>r.income[k]));
+  return {y,inc,bal:qs[3].balance,cashStart:qs[0].cash.start,cashEnd:qs[3].cash.end,div:sum(qs.map(r=>r.cash.div)),sold:sum(qs.map(r=>r.sold+r.order))};
+}
+
+/* ================= 5. 저장과 시작 화면 ================= */
+const LS={mode:'bakery.mode',teacher:'bakery.teacher',team:'bakery.team'};
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let MODE=localStorage.getItem(LS.mode)||'';
+function setMode(m){MODE=m;if(m)localStorage.setItem(LS.mode,m);else localStorage.removeItem(LS.mode);render()}
+function render(){
+  if(MODE==='teacher')return renderTeacher();
+  if(MODE==='team')return renderTeam();
+  $('app').innerHTML=`<div class="mode">
+    <button data-mode="teacher"><b>교사용 · 섬 시장</b>프로젝터에 연결한 기기 한 대에서 엽니다. 게임을 만들고, 팀들의 결정 코드를 받아 분기를 진행하고, 팀마다 결과 코드를 나눠 줍니다.</button>
+    <button data-mode="team"><b>팀용 · 우리 빵집</b>팀마다 기기 한 대에서 엽니다. 선생님이 알려 준 시작 코드로 참가하고, 매 분기 결정을 내려 결정 코드를 내고, 결과 코드로 재무제표를 채웁니다.</button>
+  </div>
+  <div class="box"><h3>수업 흐름</h3><ol>
+    <li>선생님: <b>교사용</b>에서 게임 만들기 → 칠판에 시작 코드</li>
+    <li>팀: <b>팀용</b>에서 시작 코드와 팀 번호 입력, 빵집 이름 짓기, 가설 세우기</li>
+    <li>매 분기: 팀 회의 → 결정 코드 제출 → 선생님이 분기 진행 → 팀마다 결과 코드 → 재무제표 채우기</li>
+    <li>연말 결산(4·8·12분기 뒤): 연간 재무제표, 배당과 2호점 결정</li>
+    <li>끝: 순위와 부문상 발표, 가설과 비교하며 정리</li>
+  </ol><p class="note">서버 없이 동작합니다. 기록은 각 기기의 브라우저에만 저장됩니다.</p></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)});
+const modeBar=(title,extra='')=>`<div class="modebar noprint"><b>${title}</b>${extra}<span class="sp"></span><button class="btn small" data-switch>교사용/팀용 바꾸기</button></div>`;
+document.addEventListener('click',e=>{if(e.target.closest('[data-switch]')&&confirm('처음 화면으로 갑니다. 지금 기록은 이 기기에 그대로 남습니다.'))setMode('')});
+
+/* ================= 6. 교사 화면 ================= */
+let G=load(LS.teacher);
+const gsave=()=>save(LS.teacher,G);
+const newG=()=>({gid:1+Math.floor(Math.random()*1023),len:16,teams:4,comp:0,mask:511,names:['1팀','2팀','3팀','4팀','5팀'],played:0,dec:[],subst:[],codes:[],pend:[],phase:'setup'});
+if(!G)G=newG();
+let TB=null;   // 교사 장부 캐시
+const books=()=>TB||(TB=teacherBooks(G));
+const dirty=()=>{TB=null};
+const shopName=i=>i<G.teams?G.names[i]||`${i+1}팀`:COMPUTER[i-G.teams].name;
+
+function renderTeacher(){
+  const ph=G.phase;
+  let h=modeBar('교사용 · 섬 시장',ph!=='setup'?` <span>판 번호 ${G.gid} · ${G.len}분기 · ${G.teams}팀${G.comp?` + 컴퓨터 ${G.comp}곳`:''}</span> <span>시작 코드 <span class="code sm">${startCode(G)}</span></span>`:'');
+  if(ph==='setup')h+=teacherSetup();
+  else if(ph==='collect')h+=teacherCollect();
+  else if(ph==='results')h+=teacherResults();
+  else if(ph==='final')h+=teacherFinal();
+  if(ph!=='setup')h+=teacherTools();
+  $('app').innerHTML=h;
+  if(ph==='collect')$('tin')?.focus();
+  drawTeacherCharts();
+}
+function teacherSetup(){
+  const segs=(name,vals,cur,lab=v=>v)=>`<div class="seg" role="group">${vals.map(v=>`<button data-set="${name}" data-v="${v}" aria-pressed="${cur===v}">${lab(v)}</button>`).join('')}</div>`;
+  return `<div class="grid">
+    <div class="box"><h3>게임 만들기</h3>
+      <div class="field"><span class="lb">게임 길이</span>${segs('len',[8,12,16],G.len,v=>`${v}분기 (${v/4}년)`)}</div>
+      <div class="field"><span class="lb">팀 수</span>${segs('teams',[2,3,4,5],G.teams,v=>v+'팀')}</div>
+      <div class="field"><span class="lb">컴퓨터 빵집</span>${segs('comp',[0,1,2],G.comp,v=>v?`${v}곳`:'없음')}</div>
+      <div class="field"><label for="gid">판 번호</label><div class="row"><input id="gid" class="num" inputmode="numeric" value="${G.gid}"><button class="btn small" data-act="regid">다른 번호</button></div></div>
+      <p class="hint">판 번호(1~1023)가 같으면 손님의 흔들림, 사건이 일어나는 분기, 새 메뉴 성공 여부가 같습니다. 다른 반과 같은 번호로 하면 결과를 비교할 수 있습니다.</p>
+      <p class="hint">컴퓨터 빵집: 싼빵집(1,700원, 홍보 없음), 광고빵집(2,300원, 좋은 재료, 홍보 많이). 팀이 적을 때 시장을 채웁니다.</p>
+    </div>
+    <div class="box"><h3>사건 카드</h3>
+      <div class="row">${EVENTS.map((e,i)=>`<label class="chk"><input type="checkbox" data-ev="${i}" ${G.mask>>i&1?'checked':''}>${EV[e].t}</label>`).join('')}</div>
+      <p class="hint">켜진 사건은 정해진 분기에 한 번씩 일어납니다. 파란 카드(단체 주문, 담합, 친환경, 임금)는 팀이 고르는 사건입니다.</p>
+    </div>
+    <div class="box"><h3>팀 이름 <span class="note">나중에 바꿀 수 있습니다</span></h3>
+      ${Array.from({length:G.teams},(_,i)=>`<div class="field"><label class="tm" style="--c:${TCOL(i)}" for="nm${i}">${i+1}팀</label><input class="gin" id="nm${i}" data-name="${i}" maxlength="16" value="${esc(G.names[i])}"></div>`).join('')}
+    </div>
+  </div>
+  <div class="row"><button class="btn main" data-act="start">게임 시작</button><button class="btn" data-act="import">게임 파일 불러오기</button></div>`;
+}
+function teacherCollect(){
+  const q=G.played+1,cond=conditions(G.gid,G.len,G.mask,q);
+  const n=G.pend.filter(Boolean).length;
+  return `<div class="qhead"><p class="big">${qLong(q)}</p><span class="note">${q} / ${G.len}분기</span></div>
+  <div class="box"><h3>이번 분기 시장 소식</h3>${newsCards(cond,q)}
+    ${yearEnd(q)?'<p class="hint"><b>연말 결산 결정:</b> 이번 분기에 팀들은 지난해 결산을 보고 배당과 2호점을 정할 수 있습니다.</p>':''}</div>
+  <div class="grid">
+    <div class="box"><h3>결정 코드 받기 <span class="note">${n} / ${G.teams}팀</span></h3>
+      <label for="tin" class="note">팀이 불러 주는 결정 코드를 입력하세요. 어느 팀 코드인지는 코드가 알려 줍니다.</label>
+      <div class="row"><input id="tin" class="codein" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></div>
+      <p class="msg" id="tmsg"></p>
+      <div class="tblwrap"><table class="t"><thead><tr><th>팀</th><th>상태</th><th></th></tr></thead><tbody>
+      ${Array.from({length:G.teams},(_,i)=>{const p=G.pend[i];return `<tr><td><span class="tm" style="--c:${TCOL(i)}">${esc(shopName(i))}</span></td>
+        <td>${p?(p.subst?'<span class="status y">지난 분기 그대로</span>':'<span class="status y">✓ 받음</span>'):'<span class="status n">기다리는 중</span>'}</td>
+        <td><div class="row" style="justify-content:flex-end">${p?`<button class="btn small" data-unpend="${i}">취소</button>`:`<button class="btn small" data-subst="${i}">지난 분기 그대로</button>`}</div></td></tr>`}).join('')}
+      </tbody></table></div>
+      <p class="hint">"지난 분기 그대로"는 가격, 만들 개수, 홍보, 재료, 직원 수를 지난 분기대로 하고 오븐·대출·메뉴·배당·2호점은 하지 않으며, 사건 카드는 "아니오"로 합니다. 코드를 다시 받으면 마지막 코드로 바뀝니다.</p>
+      <div class="row"><button class="btn main" data-act="play" ${n<G.teams?'disabled':''}>${qName(q)} 진행</button>${n<G.teams?'<span class="note">모든 팀의 코드를 받으면 눌러집니다</span>':''}</div>
+    </div>
+    ${G.played?teacherBoard():''}
+  </div>`;
+}
+function teacherBoard(){
+  const {g}=books();
+  const rows=g.shops.map((s,i)=>({i,s,cum:s.cum_net})).sort((a,b)=>b.cum-a.cum);
+  return `<div class="box"><h3>지금까지 순위 <span class="note">누적 순이익</span></h3><div class="tblwrap"><table class="t"><thead><tr><th>빵집</th><th>누적 순이익</th><th>현금</th></tr></thead><tbody>
+    ${rows.map((r,k)=>`<tr><td>${k+1}. <span class="tm" style="--c:${shopCol(G,r.i)}">${esc(shopName(r.i))}</span></td><td>${man(r.cum)}</td><td>${man(r.s.cash)}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function teacherResults(){
+  const q=G.played,{g,outs}=books(),lg=g.log[q-1],o=outs[q-1];
+  const total=lg.total,shares=lg.sold.map(x=>x/Math.max(1,sum(lg.sold)));
+  const last=q===G.len;
+  let notes=[];
+  if(lg.formed)notes.push('담합 약속이 성립했습니다. 응한 팀은 다음 두 분기 동안 2,800원 이상만 받을 수 있습니다.');
+  else if(lg.cond.events.includes('cartel'))notes.push('담합 제안에 두 팀 이상 응하지 않아 무산되었습니다.');
+  if(lg.caught)notes.push('공정거래위원회가 담합을 적발했습니다! 참여한 팀마다 벌금 500만 원, 4분기 동안 나쁜 소문(인기 0.9배).');
+  return `<div class="qhead"><p class="big">${qLong(q)} 결과</p><span class="note">${q} / ${G.len}분기</span></div>
+  ${notes.length?`<div class="box">${notes.map(n=>`<p class="warn">${n}</p>`).join('')}</div>`:''}
+  <div class="box"><h3>팀마다 결과 코드</h3><p class="note">팀 기기의 "결과 코드" 칸에 입력합니다. 팀은 이 코드로 이번 분기 재무제표를 채웁니다.</p>
+    <div class="grid">${o.map((r,i)=>`<div><span class="tm" style="--c:${TCOL(i)}"><b>${esc(shopName(i))}</b></span><br><span class="code">${resultCode(r)}</span></div>`).join('')}</div></div>
+  <div class="box"><h3>이번 분기 시장 <span class="note">섬 전체 손님 ${fmt(total)}개 · 평균 가격 ${won(lg.avg)}</span></h3>
+    <label class="chk noprint"><input type="checkbox" data-hide ${G.hide?'checked':''}>순이익과 현금 가리기</label>
+    <div class="tblwrap"><table class="t"><thead><tr><th>빵집</th><th>가격</th><th>판매</th><th>점유율 <span class="note">(판매 중)</span></th><th>이번 분기 순이익</th><th>누적 순이익</th><th>현금</th></tr></thead><tbody>
+    ${g.shops.map((s,i)=>{const r=s.hist[q-1];return `<tr><td><span class="tm" style="--c:${shopCol(G,i)}">${esc(shopName(i))}</span>${i>=G.teams?' <span class="note">컴퓨터</span>':''}</td><td>${won(r.price)}</td><td>${fmt(r.sold)}개${r.order?` <span class="note">+ 단체 ${fmt(r.order)}</span>`:''}</td><td>${pct(shares[i])}</td>
+      <td>${G.hide?'?':man(r.income.net)}</td><td>${G.hide?'?':man(s.cum_net)}</td><td>${G.hide?'?':man(s.cash)}</td></tr>`}).join('')}
+    ${lg.franchise?`<tr><td><span class="tm" style="--c:var(--fr)">대형 프랜차이즈</span></td><td>${won(FRANCHISE.price)}</td><td>${fmt(lg.franchise)}개</td><td>${pct(lg.franchise/sum(lg.sold))}</td><td colspan="3" class="note">섬 밖 회사</td></tr>`:''}
+    </tbody></table></div></div>
+  <div class="row noprint">${last?'<button class="btn main" data-act="final">최종 결과 보기</button>':`<button class="btn main" data-act="next">${qName(q+1)} 시작</button>`}<button class="btn" data-act="undo">이 분기 되돌리기</button></div>
+  ${teacherCharts()}`;
+}
+function teacherCharts(){
+  return `<section class="sec"><h2>기록</h2>
+    <div class="seg noprint" role="group" aria-label="그래프">${[['cum','누적 순이익'],['net','분기 순이익'],['share','점유율'],['price','가격'],['cash','현금']].map(([k,l])=>`<button data-chart="${k}" aria-pressed="${(G.chart||'cum')===k}">${l}</button>`).join('')}</div>
+    <div class="chart" style="margin-top:8px"><canvas id="tch"></canvas></div><div class="legend" id="tlg"></div></section>`;
+}
+function drawTeacherCharts(){
+  const cv=$('tch');if(!cv||!G.played)return;
+  const {g}=books(),m=G.chart||'cum';
+  const ser=g.shops.map((s,i)=>{let acc=0;return {name:shopName(i),c:shopCol(G,i),color:colorOf(shopCol(G,i)),dash:i>=G.teams,vals:s.hist.map((r,k)=>{
+    if(m==='cum'){acc+=r.income.net;return acc/1e4}if(m==='net')return r.income.net/1e4;if(m==='cash')return r.balance.cash/1e4;if(m==='price')return r.price;
+    return 100*r.sold/Math.max(1,sum(g.log[k].sold))})}});
+  lineChart(cv,ser,{fmtY:v=>m==='price'?fmt(v)+'원':m==='share'?fmt(v)+'%':fmt(v)+'만',xs:ser[0].vals.map((_,k)=>k+1+'분기'),zero:m!=='price'});
+  $('tlg').innerHTML=legend(ser);
+}
+function teacherFinal(){
+  const {g}=books(),T=g.shops.slice(0,G.teams).map((s,i)=>({i,s}));
+  const rank=[...T].sort((a,b)=>b.s.cum_net-a.s.cum_net);
+  const soldAll=t=>sum(t.s.hist.map(r=>r.sold+r.order));
+  const ratio=t=>{const eq=CAPITAL+t.s.retained;return eq>0?(t.s.loan+t.s.emg)/eq:Infinity};
+  const good=t=>{let n=0,why=[];G.dec.forEach((ds,k)=>{const ev=g.log[k].cond.events,d=ds[t.i];
+    if(ev.includes('eco')&&d.choice===1){n++;why.push('친환경 포장')}if(ev.includes('wage')&&d.choice===1){n++;why.push('임금 인상')}if(ev.includes('cartel')&&d.choice!==1){n++;why.push('담합 거절')}});return {n,why}};
+  const best=(f,lowIsBest)=>[...T].sort((a,b)=>lowIsBest?f(a)-f(b):f(b)-f(a))[0];
+  const bs=best(soldAll),bh=best(ratio,true),gd=[...T].sort((a,b)=>good(b).n-good(a).n)[0];
+  const nm=t=>`<span class="tm" style="--c:${TCOL(t.i)}">${esc(shopName(t.i))}</span>`;
+  return `<div class="qhead"><p class="big">최종 결과</p><span class="note">${G.len}분기 끝</span></div>
+  <div class="box"><h3>순위 (누적 순이익)</h3><div class="tblwrap"><table class="t"><thead><tr><th>빵집</th><th>누적 순이익</th><th>배당 합계</th><th>현금</th><th>빌린 돈</th><th>판매 합계</th></tr></thead><tbody>
+    ${rank.map((t,k)=>`<tr><td>${k+1}. ${nm(t)}</td><td>${man(t.s.cum_net)}</td><td>${man(t.s.cum_div)}</td><td>${man(t.s.cash)}</td><td>${man(t.s.loan+t.s.emg)}</td><td>${fmt(soldAll(t))}개</td></tr>`).join('')}
+    ${g.shops.slice(G.teams).map((s,k)=>`<tr class="note"><td>(컴퓨터) <span class="tm" style="--c:var(--c${k})">${esc(s.name)}</span></td><td>${man(s.cum_net)}</td><td>-</td><td>${man(s.cash)}</td><td>${man(s.loan+s.emg)}</td><td>${fmt(sum(s.hist.map(r=>r.sold)))}개</td></tr>`).join('')}
+    </tbody></table></div></div>
+  <div class="award">
+    <div style="--c:${TCOL(rank[0].i)}"><h4>본상: 가장 많이 번 빵집</h4><b>${esc(shopName(rank[0].i))}</b><p>누적 순이익 ${man(rank[0].s.cum_net)}</p></div>
+    <div style="--c:${TCOL(bs.i)}"><h4>가장 많이 판 빵집</h4><b>${esc(shopName(bs.i))}</b><p>${fmt(soldAll(bs))}개</p></div>
+    <div style="--c:${TCOL(bh.i)}"><h4>가장 튼튼한 빵집</h4><b>${esc(shopName(bh.i))}</b><p>부채 비율 ${isFinite(ratio(bh))?pct(ratio(bh)):'-'} (빌린 돈 ÷ 자본)</p></div>
+    <div style="--c:${TCOL(gd.i)}"><h4>착한 빵집</h4><b>${esc(shopName(gd.i))}</b><p>${good(gd).why.join(', ')||'해당 사건 없음'}</p></div>
+  </div>
+  <p class="note">같은 점수면 먼저 나온 팀을 보여 줍니다. 부문상은 토론의 실마리로 쓰세요. 예: 가장 많이 판 빵집이 가장 많이 벌었나요?</p>
+  <div class="row noprint"><button class="btn" data-act="undo">마지막 분기 되돌리기</button><button class="btn" data-act="copysum">결과 복사</button><span class="note" id="copied"></span></div>
+  ${teacherCharts()}`;
+}
+function teacherTools(){
+  return `<div class="box noprint" style="margin-top:12px"><h3>도구</h3><div class="row">
+    ${Array.from({length:G.teams},(_,i)=>`<button class="btn small" data-ledger="${i}" ${G.played?'':'disabled'}><span class="tm" style="--c:${TCOL(i)}">${esc(shopName(i))}</span> 장부</button>`).join('')}
+    <button class="btn small" data-act="names">팀 이름 바꾸기</button>
+    <button class="btn small" data-act="export">게임 파일 내보내기</button>
+    <button class="btn small" data-act="import">게임 파일 불러오기</button>
+    <button class="btn small" data-act="newgame">새 게임</button></div>
+    <p class="hint">팀 장부에서 그 팀의 재무제표와, 기기를 바꾼 팀을 위한 복구 코드 묶음을 볼 수 있습니다.</p></div>`;
+}
+function teamLedgerModal(i,qSel){
+  const {g}=books(),s=g.shops[i],q=qSel||G.played,rec=s.hist[q-1];
+  const rec2=[`시작 ${startCode(G)} / ${i+1}팀`];
+  G.dec.forEach((ds,k)=>rec2.push(`${k+1}분기 결정 ${decisionCode(G.gid,k+1,i,ds[i])} 결과 ${resultCode(books().outs[k][i])}`));
+  openModal(`<h3 id="mt">${esc(shopName(i))} 장부</h3>
+    <div class="seg" role="group">${s.hist.map((_,k)=>`<button data-lq="${k+1}" data-lt="${i}" aria-pressed="${k+1===q}">${k+1}분기</button>`).join('')}</div>
+    ${statements(rec,null)}<div class="box" style="margin-top:12px"><h3>장부 기록</h3>${ledger(rec)}</div>
+    <div class="box" style="margin-top:12px"><h3>복구 코드 묶음</h3><p class="note">팀 기기의 "다른 기기에서 이어 하기"에 그대로 입력하면 이 팀의 장부를 다시 만듭니다.</p>
+      <textarea class="gin" rows="5" readonly>${rec2.join('\n')}</textarea></div>`,TCOL(i));
+}
+function playNow(){
+  const q=G.played+1,{g}=books();
+  const prev=G.played?G.dec[G.played-1]:null;
+  const ds=G.pend.map((p,i)=>p.subst?substitute(prev?prev[i]:null):p.d);
+  G.dec.push(ds);G.subst.push(G.pend.map(p=>!!p.subst));G.codes.push(G.pend.map(p=>p.code||''));
+  G.played=q;G.pend=[];G.phase='results';dirty();gsave();
+  try{books()}catch(err){alert('계산 중 오류: '+err.message);undo();return}
+  renderTeacher();window.scrollTo({top:0,behavior:'smooth'});
+}
+function undo(){
+  if(!G.played)return;
+  const k=G.played-1,ds=G.dec.pop(),sb=G.subst.pop(),cs=G.codes.pop();
+  G.pend=ds.map((d,i)=>sb[i]?{subst:true}:{d,code:cs[i]});
+  G.played=k;G.phase='collect';dirty();gsave();renderTeacher();
+}
+function takeCode(raw){
+  const m=$('tmsg');
+  try{
+    const kind=kindOf(raw);
+    if(kind==='result'||kind==='start')throw new Error(kind==='result'?'결과 코드입니다. 팀의 결정 코드를 넣어 주세요':'시작 코드입니다. 팀의 결정 코드를 넣어 주세요');
+    const r=readDecision(raw),q=G.played+1;
+    if(r.gid!==G.gid)throw new Error('다른 게임(판 번호)의 코드입니다');
+    if(r.q!==q)throw new Error(`${r.q}분기 코드입니다. 지금은 ${q}분기입니다`);
+    if(r.team>=G.teams)throw new Error(`${r.team+1}팀은 이 게임에 없습니다`);
+    const cond=conditions(G.gid,G.len,G.mask,q);
+    if(CHOICE.some(e=>cond.events.includes(e))&&!r.d.choice)throw new Error('사건 카드를 고르지 않은 코드입니다. 팀 기기에서 고른 뒤 다시 만들어 달라고 하세요');
+    G.pend[r.team]={d:r.d,code:pack0(raw)};gsave();renderTeacher();
+    const mm=$('tmsg');mm.className='msg ok';mm.textContent=`${shopName(r.team)} 코드를 받았습니다.`;
+  }catch(err){m.className='msg err';m.textContent=err.message}
+}
+const pack0=raw=>clean(raw).match(/.{1,4}/g).join('-');
+$('app').addEventListener('input',e=>{
+  if(MODE!=='teacher')return;
+  const t=e.target;
+  if(t.id==='tin'){const s=clean(t.value);if(s.length>=codeLen(DEC_W))takeCode(t.value);else{$('tmsg').className='msg';$('tmsg').textContent=s.length?`${s.length} / ${codeLen(DEC_W)}자`:''}}
+  if(t.dataset.name!=null){G.names[+t.dataset.name]=t.value.slice(0,16);gsave();dirty()}
+  if(t.id==='gid'){const v=parseNum(t.value);if(v>=1&&v<=1023){G.gid=v;gsave()}}
+});
+$('app').addEventListener('change',e=>{
+  if(MODE!=='teacher')return;const t=e.target;
+  if(t.dataset.ev!=null){const i=+t.dataset.ev;G.mask=t.checked?G.mask|1<<i:G.mask&~(1<<i);gsave()}
+  if(t.hasAttribute('data-hide')){G.hide=t.checked;gsave();renderTeacher()}
+  if(t.id==='gid'){const v=parseNum(t.value);if(!(v>=1&&v<=1023)){alert('판 번호는 1~1023입니다');t.value=G.gid}}
+});
+$('app').addEventListener('click',e=>{
+  if(MODE!=='teacher')return;
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.set){G[b.dataset.set]=+b.dataset.v;gsave();renderTeacher();return}
+  if(b.dataset.subst!=null){G.pend[+b.dataset.subst]={subst:true};gsave();renderTeacher();return}
+  if(b.dataset.unpend!=null){G.pend[+b.dataset.unpend]=null;gsave();renderTeacher();return}
+  if(b.dataset.chart){G.chart=b.dataset.chart;gsave();renderTeacher();return}
+  if(b.dataset.ledger!=null){teamLedgerModal(+b.dataset.ledger);return}
+  const a=b.dataset.act;
+  if(a==='regid'){G.gid=1+Math.floor(Math.random()*1023);gsave();renderTeacher()}
+  if(a==='start'){G.phase='collect';G.played=0;G.dec=[];G.subst=[];G.codes=[];G.pend=[];dirty();gsave();renderTeacher()}
+  if(a==='play')playNow();
+  if(a==='next'){G.phase='collect';G.pend=[];gsave();renderTeacher();window.scrollTo({top:0})}
+  if(a==='undo'&&confirm(`${qName(G.played)} 진행을 되돌리고 코드를 다시 받을까요? 이미 결과 코드를 입력한 팀은 다시 입력해야 합니다.`))undo();
+  if(a==='final'){G.phase='final';gsave();renderTeacher()}
+  if(a==='names'){const nm=prompt('팀 이름을 쉼표로 구분해 입력하세요',G.names.slice(0,G.teams).join(', '));if(nm!=null){nm.split(',').slice(0,G.teams).forEach((s,i)=>{if(s.trim())G.names[i]=s.trim().slice(0,16)});dirty();gsave();renderTeacher()}}
+  if(a==='export'){const blob=new Blob([JSON.stringify(G,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=`섬마을빵집_판${G.gid}_${G.played}분기.json`;l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+  if(a==='import'){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=()=>{const r=new FileReader();r.onload=()=>{try{const n=JSON.parse(r.result);if(!n.gid||!n.len)throw 0;G=n;dirty();books();gsave();renderTeacher()}catch{alert('게임 파일을 읽지 못했습니다')}};r.readAsText(f.files[0])};f.click()}
+  if(a==='newgame'&&confirm('지금 게임을 지우고 새 게임을 만들까요? 필요하면 먼저 "게임 파일 내보내기"로 저장하세요.')){G=newG();dirty();gsave();renderTeacher()}
+  if(a==='copysum'){const {g}=books();const lines=[`[섬마을 빵집 결과] 판 ${G.gid}, ${G.len}분기`];[...g.shops.keys()].sort((x,y)=>g.shops[y].cum_net-g.shops[x].cum_net).forEach((i,k)=>lines.push(`${k+1}. ${shopName(i)}${i>=G.teams?'(컴퓨터)':''}: 누적 순이익 ${man(g.shops[i].cum_net)}, 현금 ${man(g.shops[i].cash)}`));copy(lines.join('\n'),$('copied'))}
+});
+$('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-lq]');if(b)teamLedgerModal(+b.dataset.lt,+b.dataset.lq)});
+new ResizeObserver(()=>{if(MODE==='teacher')drawTeacherCharts();else if(MODE==='team')drawTeamChart()}).observe(document.body);
+
+/* ================= 7. 팀 화면 ================= */
+let T=load(LS.team);
+const tsave=()=>save(LS.team,T);
+const newT=()=>({phase:'join',name:'',team:null,hyp:{pick:'',why:''},used:[],res:[],drafts:{},form:null,expect:null,level:'easy',prac:{},note:'',view:null});
+if(!T)T=newT();
+let TBK=null;
+const tbooks=()=>TBK||(TBK=teamBooks(T));
+const tdirty=()=>{TBK=null};
+const HYP={cheap:'싸게 많이 팔기',premium:'비싸게, 좋은 재료로',promo:'홍보를 많이',grow:'오븐·2호점으로 크게 키우기',safe:'아껴서 빚 없이 버티기'};
+
+function renderTeam(){
+  let h=modeBar('팀용 · 우리 빵집',T.team!=null&&T.gid?` <span class="tm" style="--c:${TCOL(T.team)}"><b>${esc(T.name)}</b> (${T.team+1}팀)</span> <span>판 ${T.gid} · ${T.len}분기</span>`:'');
+  if(T.phase==='join')h+=teamJoin();
+  else{
+    const q=T.res.length;
+    h+=`<div class="seg noprint" role="group" aria-label="화면" style="margin-bottom:10px">${[['main',T.phase==='report'?`${qName(q)} 결과`:T.phase==='final'?'최종 정리':`${qName(q+1)} 결정`],['hist','기록'],['hyp','가설']].map(([k,l])=>`<button data-tview="${k}" aria-pressed="${(T.view||'main')===k}">${l}</button>`).join('')}</div>`;
+    const v=T.view||'main';
+    if(v==='hist')h+=teamHistory();
+    else if(v==='hyp')h+=hypCard()+teamRecover(true);
+    else if(T.phase==='decide')h+=teamDecide();
+    else if(T.phase==='report')h+=teamReport();
+    else h+=teamFinal();
+  }
+  $('app').innerHTML=h;
+  drawTeamChart();
+}
+function teamJoin(){
+  const s=T.pendStart;
+  return `<div class="grid">
+    <div class="box"><h3>1. 게임 참가</h3>
+      <label for="sin" class="note">선생님이 알려 준 시작 코드 (6자)</label>
+      <div class="row"><input id="sin" class="codein" autocomplete="off" spellcheck="false" placeholder="XXXX-XX" value="${s?esc(startCode(s)):''}"></div>
+      <p class="msg ${s?'ok':''}" id="smsg">${s?`판 ${s.gid} · ${s.len}분기 · ${s.teams}팀`:''}</p>
+      ${s?`<div class="field"><span class="lb">우리 팀 번호</span><div class="seg" role="group">${Array.from({length:s.teams},(_,i)=>`<button data-tnum="${i}" aria-pressed="${T.team===i}">${i+1}팀</button>`).join('')}</div></div>
+      <div class="field"><label for="tname">빵집 이름</label><input id="tname" class="gin" maxlength="16" placeholder="예: 바다빵집" value="${esc(T.name)}"></div>`:''}
+    </div>
+    <div class="box"><h3>2. 가설 세우기</h3>
+      <p class="gq">어떤 방법이 ${s?s.len+'분기':'게임' } 동안 가장 많이 벌 것 같나요?</p>
+      <div class="pick" role="group">${Object.entries(HYP).map(([k,l])=>`<button data-hyp="${k}" aria-pressed="${T.hyp.pick===k}">${l}</button>`).join('')}</div>
+      <label for="hwhy" class="note" style="display:block;margin-top:8px">이유 (한 줄)</label><input id="hwhy" class="gin" maxlength="120" placeholder="예: 싸면 손님이 많이 올 것 같아서" value="${esc(T.hyp.why)}">
+    </div>
+  </div>
+  <div class="row"><button class="btn main" data-tact="join" ${s&&T.team!=null&&T.name.trim()?'':'disabled'}>빵집 열기</button>${s&&T.team!=null&&T.name.trim()?'':'<span class="note">시작 코드, 팀 번호, 빵집 이름을 넣으면 눌러집니다</span>'}</div>
+  ${teamRecover(false)}`;
+}
+function teamRecover(inGame){
+  return `<details class="box" style="margin-top:12px"><summary><b>다른 기기에서 이어 하기</b> <span class="note">선생님 화면의 "팀 장부 → 복구 코드 묶음"</span></summary>
+    <textarea id="rcv" class="gin" rows="5" placeholder="시작 코드, 분기마다 결정 코드와 결과 코드를 붙여 넣거나 입력하세요"></textarea>
+    <div class="row" style="margin-top:6px"><button class="btn" data-tact="recover">이 코드로 다시 만들기</button><span class="msg" id="rmsg"></span></div>
+    ${inGame?'<p class="note">지금 기록을 지우고 입력한 코드로 다시 만듭니다.</p>':''}</details>`;
+}
+function hypCard(){
+  const h=T.hyp;
+  return `<div class="hcard"><h4>우리 가설</h4><p>${h.pick?`가장 많이 벌 방법: <b>${HYP[h.pick]}</b>`:'아직 가설이 없습니다.'}</p>${h.why?`<p>이유: ${esc(h.why)}</p>`:''}
+    <div class="pick" role="group">${Object.entries(HYP).map(([k,l])=>`<button data-hyp="${k}" aria-pressed="${h.pick===k}">${l}</button>`).join('')}</div>
+    <input id="hwhy" class="gin" maxlength="120" placeholder="이유" value="${esc(h.why)}"></div>`;
+}
+function formDefault(st,q){
+  const last=T.used[T.used.length-1];
+  const base=last?{...last,buy:0,loan:0,menu:0,branch:0,div:0,choice:0}:defDec();
+  return base;
+}
+function expectDefault(q){
+  const {recs}=tbooks(),cond=conditions(T.gid,T.len,T.mask,q);
+  const last=recs[recs.length-1];
+  if(!last)return rint(BASE*cond.season*cond.econ/100)*100;
+  const pc=conditions(T.gid,T.len,T.mask,q-1);
+  return Math.max(0,rint(last.sold*cond.season*cond.econ/(pc.season*pc.econ)/100)*100);
+}
+function preview(st,d,cond,q,expect){
+  const s=JSON.parse(JSON.stringify(st));s.hist=[];
+  const p=prepare(s,d,cond,q);
+  const sold=Math.min(expect,p.avail);
+  const rec=settle(s,p,cond,sold,T.gid,q,T.team,false);
+  return {p,rec,sold};
+}
+const stepper=(key,val,lab,min,max,step=1)=>`<div class="step"><button data-dstep="${key}" data-by="${-step}" aria-label="${lab} 줄이기" ${val<=min?'disabled':''}>−</button><output>${lab}</output><button data-dstep="${key}" data-by="${step}" aria-label="${lab} 늘리기" ${val>=max?'disabled':''}>+</button></div>`;
+function teamDecide(){
+  const q=T.res.length+1,cond=conditions(T.gid,T.len,T.mask,q),{st}=tbooks();
+  if(!T.form||T.form.q!==q){T.form={q,...formDefault(st,q)};T.expect=expectDefault(q);tsave()}
+  const d=T.form,ye=yearEnd(q),chEv=cond.events.find(e=>CHOICE.includes(e));
+  const cartelOn=st.cartel>0&&st.member;
+  if(cartelOn&&d.price<CARTEL_MIN){d.price=CARTEL_MIN;tsave()}
+  let pv=null,err='';try{pv=preview(st,d,cond,q,T.expect)}catch(e){err=e.message}
+  const p=pv?.p,r=pv?.rec;
+  const debt=st.loan+st.emg,maxDiv=Math.floor(Math.max(0,st.retained)/MILLION);
+  const drafts=T.drafts[q]||[],lastDraft=drafts[drafts.length-1];
+  const code=lastDraft&&JSON.stringify(lastDraft.d)===JSON.stringify(pickDec(d))?lastDraft.code:'';
+  const warn=[];
+  if(p&&d.make>p.cap)warn.push(`만들 수 있는 양은 ${fmt(p.cap)}개입니다. 직원이나 오븐을 늘리지 않으면 ${fmt(p.cap)}개만 만듭니다.`);
+  if(p&&d.make>T.expect*1.3+(p.order||0))warn.push('예상 판매보다 30% 넘게 많이 만들고 있어요. 남은 빵의 절반은 버립니다.');
+  if(r&&r.cash.emg)warn.push(`이대로면 현금이 모자라 긴급 대출 ${won(r.cash.emg)}이 들어갑니다(이자 분기 6%).`);
+  if(cartelOn)warn.push('담합 약속 때문에 이번 분기에는 2,800원보다 싸게 팔 수 없습니다.');
+  if(d.price!==p?.price&&p)warn.push(`가격은 ${won(p.price)}으로 계산됩니다.`);
+  const loanLab=d.loan>0?`${d.loan}백만 원 빌림`:d.loan<0?`${-d.loan}백만 원 갚음`:'그대로';
+  return `<div class="qhead"><p class="big">${qLong(q)} 결정</p><span class="note">${q} / ${T.len}분기</span></div>
+  <div class="box"><h3>이번 분기 시장 소식</h3>${newsCards(cond,q)}</div>
+  ${chEv?`<div class="box" style="margin-top:12px"><h3>사건 카드: ${EV[chEv].t} <span class="note">꼭 골라야 코드가 만들어집니다</span></h3>
+    <div class="choicebox"><button data-choice="1" aria-pressed="${d.choice===1}" style="${d.choice===1?'border-color:var(--accent)':''}"><b>${d.choice===1?'✓ ':''}${EV[chEv].yes}</b>${EV[chEv].yd}</button>
+    <button data-choice="2" aria-pressed="${d.choice===2}" style="${d.choice===2?'border-color:var(--accent)':''}"><b>${d.choice===2?'✓ ':''}${EV[chEv].no}</b>${EV[chEv].nd}</button></div></div>`:''}
+  <div class="grid">
+    <div class="box"><h3>팔기</h3>
+      <div class="sl"><label for="fprice">빵 가격</label><input type="range" id="fprice" data-dset="price" min="${cartelOn?CARTEL_MIN:1000}" max="4000" step="100" value="${d.price}"><output>${won(d.price)}</output></div>
+      <div class="field"><label for="fmake">만들 개수</label><div class="row"><div class="step"><button data-dstep="make" data-by="-1000">−1000</button><button data-dstep="make" data-by="-100">−100</button></div><input id="fmake" class="num" data-dset="make" inputmode="numeric" value="${d.make}"><div class="step"><button data-dstep="make" data-by="100">+100</button><button data-dstep="make" data-by="1000">+1000</button></div></div></div>
+      <p class="hint">만들 수 있는 양 <b>${fmt(p?.cap??0)}개</b> = min(오븐 ${p?.ovensNow??st.ovens}대 × 9,000, 직원 ${d.workers}명 × 4,500${p&&p.prod<1?' × 0.8':''}). 지금 냉동 반죽 ${fmt(st.inv)}개.</p>
+      <div class="field"><span class="lb">홍보</span><div class="seg" role="group">${['안 함','조금 (80만 원)','많이 (180만 원)'].map((l,i)=>`<button data-dset="promo" data-v="${i}" aria-pressed="${d.promo===i}">${l}</button>`).join('')}</div></div>
+      <div class="field"><span class="lb">재료</span><div class="seg" role="group">${['보통 (600원)','좋은 재료 (800원)'].map((l,i)=>`<button data-dset="qual" data-v="${i}" aria-pressed="${d.qual===i}">${l}</button>`).join('')}</div></div>
+      <p class="hint">지금 인지도 ${st.b.toFixed(1)} → 이번 분기 ${(BRAND_KEEP*st.b+d.promo).toFixed(1)}. 성공한 새 메뉴 ${st.menus}개${st.eco?', 친환경 포장 중':''}.</p>
+    </div>
+    <div class="box"><h3>만들기와 돈</h3>
+      <div class="field"><span class="lb">직원</span>${stepper('workers',d.workers,`${d.workers}명`,1,15)}</div>
+      <p class="hint">직원 한 명 임금 분기 ${won(st.wage)}. 줄이면 한 명당 위로금 ${won(Math.floor(st.wage/2))}.${st.strike>0?' <b>임금 거절로 이번 분기 생산 능력 0.8배.</b>':''}</p>
+      <div class="field"><span class="lb">오븐 사기</span><div class="seg" role="group">${[0,1,2,3].map(v=>`<button data-dset="buy" data-v="${v}" aria-pressed="${d.buy===v}" ${v>Math.min(3,6-st.ovens)?'disabled':''}>${v?v+'대':'안 삼'}</button>`).join('')}</div></div>
+      <p class="hint">오븐 한 대 ${won(OVEN_PRICE)}, 지금 ${st.ovens}대. 값은 현금으로 바로 나가고, 비용은 분기마다 50만 원씩(감가상각).</p>
+      <div class="field"><span class="lb">은행 대출</span>${stepper('loan',d.loan,loanLab,-Math.ceil(debt/MILLION),Math.max(0,Math.floor((LOAN_MAX-debt)/MILLION)),1)}</div>
+      <p class="hint">지금 빌린 돈 ${won(debt)}${st.emg?` (긴급 대출 ${won(st.emg)} 포함)`:''}, 이자 분기 ${cond.rate}%. 한도 5,000만 원.</p>
+      <div class="field"><span class="lb">새 메뉴</span><label class="chk"><input type="checkbox" data-dchk="menu" ${d.menu?'checked':''} ${st.dev>0||st.menus>=MENU_MAX?'disabled':''}>개발 시작</label></div>
+      <p class="hint">${st.dev>0?`개발 중: ${st.dev}분기 뒤 결과가 나옵니다(이번 분기 개발비 150만 원).`:st.menus>=MENU_MAX?'메뉴를 이미 2개 만들었습니다.':'2분기 동안 150만 원씩. 성공하면(70%) 인기 1.15배.'}</p>
+    </div>
+    <div class="box ${ye?'':'locked'}"><h3>연말 결산 결정 ${ye?'':'<span class="note">5·9·13분기에만</span>'}</h3>
+      ${ye?`<p class="hint">지난해 결산을 보고 정하세요. 지금 모은 이익 ${won(st.retained)}, 현금 ${won(st.cash)}.</p>`:`<p class="hint">4·8·12분기 결과가 나온 뒤 한 해를 돌아보고 정합니다.${q<5?' 첫 연말 결산 결정은 5분기입니다.':''}</p>`}
+      <div class="sl"><label for="fdiv">배당</label><input type="range" id="fdiv" data-dset="div" min="0" max="${ye?Math.min(31,maxDiv):0}" step="1" value="${ye?d.div:0}" ${ye&&maxDiv?'':'disabled'}><output>${ye?d.div*100+'만 원':'-'}</output></div>
+      <div class="field"><span class="lb">2호점</span><label class="chk"><input type="checkbox" data-dchk="branch" ${d.branch&&ye?'checked':''} ${ye&&!st.branch?'':'disabled'}>${st.branch?'이미 열었음':'2호점 열기'}</label></div>
+      <p class="hint">2호점 ${won(BRANCH_PRICE)}(오븐 1대 포함), 임대료 분기 100만 원 추가. 새 동네 손님(약 3,600개)은 우리만 받습니다. 직원도 더 필요합니다.</p>
+    </div>
+    <div class="box"><h3>미리 계산해 보기</h3>
+      <div class="field"><label for="fexp">예상 판매</label><input id="fexp" class="num" data-exp inputmode="numeric" value="${T.expect}"></div>
+      <p class="hint">다른 팀의 결정은 모르므로 우리가 몇 개 팔릴지 예상해 넣어 보세요. 지난 분기 판매와 계절로 처음 값을 정했습니다.</p>
+      ${r?`<div class="prev"><span>팔 수 있는 빵</span><b>${fmt(p.avail)}개</b><span>예상 매출</span><b>${won(r.income.revenue)}</b><span>예상 영업이익</span><b>${won(r.income.op)}</b><span>예상 순이익</span><b class="${r.income.net<0?'warn':'good'}">${won(r.income.net)}</b><span>분기 말 현금</span><b>${won(r.cash.end)}</b></div>`:`<p class="warn">${esc(err)}</p>`}
+      ${warn.map(w=>`<p class="warn">${w}</p>`).join('')}
+    </div>
+  </div>
+  <div class="box"><h3>결정 코드</h3>
+    ${code?`<p>선생님께 이 코드를 알려 주세요. <span class="code">${code}</span></p><p class="note">결정을 바꾸면 코드를 다시 만들어야 합니다. 선생님께는 마지막 코드를 알려 주세요.</p>`:`<div class="row"><button class="btn main" data-tact="code" ${chEv&&!d.choice?'disabled':''}>결정 코드 만들기</button>${chEv&&!d.choice?'<span class="note">사건 카드를 먼저 고르세요</span>':''}${lastDraft?'<span class="note">결정이 바뀌었습니다. 코드를 다시 만드세요.</span>':''}</div>`}
+    <h4>결과 코드 입력</h4><label for="rin" class="note">선생님이 분기를 진행하면 우리 팀 결과 코드(14자)를 알려 줍니다.</label>
+    <div class="row"><input id="rin" class="codein" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XX"></div><p class="msg" id="rmsg2"></p>
+    <div id="fixdec"></div>
+  </div>`;
+}
+function takeResult(raw,decCode){
+  const m=$('rmsg2');
+  try{
+    if(kindOf(raw)!=='result')throw new Error('결과 코드(14자)가 아닙니다');
+    const r=readResult(raw),q=T.res.length+1;
+    if(r.gid!==T.gid)throw new Error('다른 게임(판 번호)의 코드입니다');
+    if(r.team!==T.team)throw new Error(`${r.team+1}팀의 코드입니다. 우리는 ${T.team+1}팀입니다`);
+    if(r.q!==q)throw new Error(r.q<q?`${r.q}분기 코드입니다. 이미 입력했습니다`:`${r.q}분기 코드입니다. 지금은 ${q}분기입니다`);
+    let used=null;
+    if(r.subst)used=substitute(T.used[T.used.length-1]||null);
+    else if(decCode){const dd=readDecision(decCode);if(dd.gid!==T.gid||dd.q!==q||dd.team!==T.team)throw new Error('이 분기 우리 팀 결정 코드가 아닙니다');used=dd.d}
+    else{const c=[...(T.drafts[q]||[])].reverse().find(x=>decisionCheck(T.gid,q,T.team,x.d)===r.check);if(c)used=c.d}
+    if(!used||decisionCheck(T.gid,q,T.team,used)!==r.check){
+      $('fixdec').innerHTML=`<p class="warn">이 결과는 이 기기에서 만든 결정 코드와 다른 코드로 계산되었습니다. 선생님께 낸 결정 코드를 입력하세요.</p><div class="row"><input id="din" class="codein" autocomplete="off" placeholder="XXXX-XXXX-XXXX" data-for="${esc(raw)}"><button class="btn" data-tact="fixdec">확인</button></div>`;
+      throw new Error('결정 코드를 확인해야 합니다');
+    }
+    T.used.push(pickDec(used));T.res.push(r);tdirty();
+    try{tbooks()}catch(e){T.used.pop();T.res.pop();tdirty();throw e}
+    T.phase='report';T.view='main';T.form=null;tsave();renderTeam();window.scrollTo({top:0,behavior:'smooth'});
+  }catch(err){if(m){m.className='msg err';m.textContent=err.message}}
+}
+function teamReport(){
+  const q=T.res.length,{st,recs}=tbooks(),rec=recs[q-1],r=T.res[q-1],cond=conditions(T.gid,T.len,T.mask,q);
+  const P=T.prac[q]||(T.prac[q]={level:T.level,vals:{},checked:false,shown:false});
+  P.blanks=BLANKS[P.level];
+  const nb=P.blanks.length,right=P.blanks.filter(k=>parseNum(P.vals[k]??'')===recVal(rec,k)).length;
+  const notes=[];
+  if(r.subst)notes.push('이번 분기에는 결정 코드를 내지 못해 선생님이 "지난 분기 그대로"로 정했습니다.');
+  if(r.formed)notes.push('담합 약속이 성립했습니다. 다음 두 분기 동안 2,800원 이상만 받을 수 있습니다.');
+  if(r.fined)notes.push('담합이 적발되었습니다! 벌금 500만 원, 4분기 동안 나쁜 소문(인기 0.9배).');
+  if(rec.x.menuDone===true)notes.push('새 메뉴 개발 성공! 다음 분기부터 인기 1.15배.');
+  if(rec.x.menuDone===false)notes.push('새 메뉴 개발이 실패했습니다.');
+  if(rec.cash.emg)notes.push(`현금이 모자라 긴급 대출 ${won(rec.cash.emg)}이 들어왔습니다.`);
+  const yr=q%4===0?annualRec(recs,q/4):null;
+  return `<div class="qhead"><p class="big">${qLong(q)} 결과</p><span class="note">${q} / ${T.len}분기</span></div>
+  <div class="box"><h3>시장 결과</h3><div class="chips"><span>우리 판매 <b>${fmt(rec.sold)}개</b>${rec.order?` + 단체 주문 ${fmt(rec.order)}개`:''}</span><span>팔 수 있던 빵 ${fmt(rec.make+rec.x.st0.inv-rec.order)}개</span><span>섬 전체 손님 ${fmt(r.total)}개</span><span>섬 전체 손님 중 우리가 판 비율 ${pct(rec.sold/Math.max(1,r.total))}</span><span>섬 평균 가격 ${won(r.avg)} (우리 ${won(rec.price)})</span></div>
+    ${notes.map(n=>`<p class="warn">${n}</p>`).join('')}</div>
+  <div class="box" style="margin-top:12px"><h3>재무제표 채우기</h3>
+    <div class="row"><span>단계</span><div class="seg" role="group">${Object.entries(LEVEL_NAME).map(([k,l])=>`<button data-level="${k}" aria-pressed="${P.level===k}">${l}</button>`).join('')}</div>
+      <span class="note">빈칸 ${nb}개. 원 단위로 쓰세요(쉼표는 없어도 됩니다). 아래 장부 기록을 보고 계산합니다.</span></div>
+  </div>
+  <details class="box" open style="margin-top:12px"><summary><b>장부 기록</b> <span class="note">이번 분기에 일어난 일</span></summary>${ledger(rec)}</details>
+  <div style="margin-top:12px">${statements(rec,P)}</div>
+  <div class="row" style="margin-top:10px"><button class="btn main" data-tact="check">확인</button><button class="btn" data-tact="show">정답 보기</button>
+    <span class="${P.checked?(right===nb?'good':'warn'):'note'}">${P.shown?'정답을 보는 중입니다':P.checked?`${nb}칸 중 ${right}칸 맞음${right===nb?' · 모두 맞았어요!':''}`:''}</span></div>
+  ${yr?annualBox(yr,recs):''}
+  <div class="row" style="margin-top:14px">${q<T.len?`<button class="btn main" data-tact="next">${qName(q+1)} 결정하기</button>`:'<button class="btn main" data-tact="final">최종 정리</button>'}</div>`;
+}
+function annualBox(y,recs){
+  const A=T.prac['y'+y.y]||(T.prac['y'+y.y]={vals:{},checked:false,shown:false});
+  const items=[['revenue','1년 매출',y.inc.revenue],['op','1년 영업이익',y.inc.op],['net','1년 순이익',y.inc.net],['dcash','1년 동안 현금 변화',y.cashEnd-y.cashStart]];
+  const cell=(k,v)=>{if(A.shown)return won(v);const val=A.vals[k]??'',s=A.checked&&val!==''?(parseNum(val)===v?'right':'wrong'):'';return `<input class="blank ${s}" data-ablank="${k}" data-y="${y.y}" inputmode="numeric" value="${esc(val)}" placeholder="?">`};
+  const qs=recs.slice(4*(y.y-1),4*y.y);
+  return `<div class="box" style="margin-top:14px;border:2px solid var(--accent)"><h3>${y.y}년차 연말 결산</h3>
+    <p class="hint">네 분기를 모두 더해 한 해의 성적을 봅니다. 아래 표에서 분기별 숫자를 더해 빈칸을 채우세요.</p>
+    <div class="fs"><div class="box"><div class="tblwrap"><table class="t"><thead><tr><th></th>${qs.map(r=>`<th>${(r.q-1)%4+1}분기</th>`).join('')}</tr></thead><tbody>
+      ${[['revenue','매출'],['op','영업이익'],['net','순이익']].map(([k,l])=>`<tr><td>${l}</td>${qs.map(r=>`<td>${won(r.income[k])}</td>`).join('')}</tr>`).join('')}
+      <tr><td>분기 말 현금</td>${qs.map(r=>`<td>${won(r.cash.end)}</td>`).join('')}</tr></tbody></table></div></div>
+    <div class="box"><table class="t">${items.map(([k,l,v])=>`<tr class="bold"><td>${l}</td><td>${cell(k,v)}</td></tr>`).join('')}</table>
+      <p class="hint">1년 동안 현금 변화 = 4분기 말 현금 − 1분기 초 현금(${won(y.cashStart)})</p>
+      <div class="row"><button class="btn small" data-tact="acheck" data-y="${y.y}">확인</button><button class="btn small" data-tact="ashow" data-y="${y.y}">정답 보기</button></div></div></div>
+    <p class="gq"><b>생각해 보기.</b> 올해 순이익과 현금 변화는 같았나요? 다르다면 무엇 때문인가요(재고, 받을 돈, 오븐, 대출, 배당)? 다음 분기에 배당을 할까요, 2호점을 열까요, 남겨 둘까요?</p></div>`;
+}
+function teamHistory(){
+  const {st,recs}=tbooks();
+  if(!recs.length)return `<div class="box"><p>아직 기록이 없습니다. 첫 결과 코드를 입력하면 여기에 쌓입니다.</p></div>`;
+  const q=Math.min(T.hq||recs.length,recs.length),rec=recs[q-1];
+  return `<div class="box"><h3>우리 빵집 지금</h3><div class="chips"><span>누적 순이익 <b>${won(st.cum_net)}</b></span><span>현금 ${won(st.cash)}</span><span>빌린 돈 ${won(st.loan+st.emg)}</span><span>오븐 ${st.ovens}대${st.branch?' (2호점 포함)':''}</span><span>직원 ${st.workers}명</span><span>새 메뉴 ${st.menus}개</span><span>배당 합계 ${won(st.cum_div)}</span></div></div>
+  <section class="sec"><div class="seg" role="group">${[['net','분기 순이익과 현금'],['sold','판매와 만든 개수']].map(([k,l])=>`<button data-tchart="${k}" aria-pressed="${(T.chart||'net')===k}">${l}</button>`).join('')}</div>
+    <div class="chart" style="margin-top:8px"><canvas id="mych"></canvas></div><div class="legend" id="mylg"></div></section>
+  <div class="tblwrap"><table class="t"><thead><tr><th>분기</th><th>가격</th><th>만든 개수</th><th>판매</th><th>매출</th><th>순이익</th><th>분기 말 현금</th></tr></thead><tbody>
+    ${recs.map(r=>`<tr><td>${qName(r.q)}</td><td>${won(r.price)}</td><td>${fmt(r.make)}</td><td>${fmt(r.sold+r.order)}</td><td>${won(r.income.revenue)}</td><td>${won(r.income.net)}</td><td>${won(r.cash.end)}</td></tr>`).join('')}</tbody></table></div>
+  <h3>분기별 재무제표</h3><div class="seg" role="group">${recs.map(r=>`<button data-hq="${r.q}" aria-pressed="${r.q===q}">${r.q}분기</button>`).join('')}</div>
+  <div style="margin-top:10px">${statements(rec,null)}</div><details class="box" style="margin-top:10px"><summary><b>장부 기록</b></summary>${ledger(rec)}</details>
+  <div class="row noprint" style="margin-top:10px"><button class="btn small" onclick="print()">인쇄</button></div>`;
+}
+function drawTeamChart(){
+  const cv=$('mych');if(!cv)return;const {recs}=tbooks();if(!recs.length)return;
+  const m=T.chart||'net';
+  const ser=m==='net'?[{name:'분기 순이익',c:'var(--accent)',vals:recs.map(r=>r.income.net/1e4)},{name:'분기 말 현금',c:'var(--t1)',vals:recs.map(r=>r.cash.end/1e4)}]
+    :[{name:'판매',c:'var(--t2)',vals:recs.map(r=>r.sold+r.order)},{name:'만든 개수',c:'var(--soft)',dash:true,vals:recs.map(r=>r.make)}];
+  ser.forEach(s=>s.color=colorOf(s.c));
+  lineChart(cv,ser,{fmtY:v=>m==='net'?fmt(v)+'만':fmt(v),xs:recs.map(r=>r.q+'분기')});
+  $('mylg').innerHTML=legend(ser);
+}
+function teamFinal(){
+  const {st,recs}=tbooks();
+  const loss=recs.filter(r=>r.income.net<0).length,emg=recs.filter(r=>r.cash.emg>0).length;
+  return `<div class="qhead"><p class="big">최종 정리</p></div>
+  <div class="box"><h3>${esc(T.name)}의 ${T.len}분기</h3><div class="chips"><span>누적 순이익 <b>${won(st.cum_net)}</b></span><span>배당 합계 ${won(st.cum_div)}</span><span>현금 ${won(st.cash)}</span><span>빌린 돈 ${won(st.loan+st.emg)}</span><span>판매 합계 ${fmt(sum(recs.map(r=>r.sold+r.order)))}개</span><span>적자 분기 ${loss}번</span><span>긴급 대출 ${emg}번</span></div>
+    <p class="note">순위는 선생님 화면에서 발표합니다.</p></div>
+  <div style="margin-top:12px">${hypCard()}</div>
+  <div class="box" style="margin-top:12px"><label class="gq" for="tnote"><b>정리.</b> 가설은 맞았나요? 우리 빵집이 가장 잘한 결정과 가장 아쉬운 결정은 무엇인가요? 이익과 현금이 달랐던 분기가 있었다면 왜 그랬나요?</label>
+    <textarea class="gin" id="tnote" rows="5" maxlength="1200" placeholder="세 문장 이상 써 보세요">${esc(T.note)}</textarea>
+    <div class="row" style="margin-top:6px"><button class="btn main" data-tact="copy">가설·결과·정리 복사</button><span class="note" id="tcopied"></span></div>
+    <p class="note">쓴 내용은 이 기기 브라우저에만 저장됩니다. 제출할 때는 복사해서 붙여 넣으세요. 다음 반에게 기기를 넘길 때는 <b>새로 시작</b>을 누르세요.</p>
+    <div class="row"><button class="btn" data-tact="reset">새로 시작 (이 기기 기록 지우기)</button></div></div>`;
+}
+function recover(text){
+  const toks=(text.toUpperCase().match(/[0-9A-Z]{2,}(?:-[0-9A-Z]{1,4})+|[0-9A-Z]{6,14}/g)||[]);
+  let s=null;const decs={},ress={};
+  for(const t of toks){const k=kindOf(t);
+    if(k==='start')s=readStart(t);
+    if(k==='decision'){const d=readDecision(t);decs[d.q]=d}
+    if(k==='result'){const r=readResult(t);ress[r.q]=r}}
+  if(!s)throw new Error('시작 코드가 없습니다');
+  const qs=Object.keys(ress).map(Number).sort((a,b)=>a-b);
+  if(!qs.length)throw new Error('결과 코드가 없습니다');
+  const team=ress[qs[0]].team,nt={...newT(),...s,team,name:T.name||`${team+1}팀`,hyp:T.hyp,phase:'decide'};
+  for(let q=1;q<=qs.length;q++){
+    const r=ress[q];if(!r)throw new Error(`${q}분기 결과 코드가 없습니다`);
+    if(r.gid!==s.gid||r.team!==team)throw new Error(`${q}분기 결과 코드가 다른 게임이나 팀의 것입니다`);
+    const d=decs[q]?.d||(r.subst?substitute(nt.used[q-2]||null):null);
+    if(!d)throw new Error(`${q}분기 결정 코드가 없습니다`);
+    if(decisionCheck(s.gid,q,team,d)!==r.check)throw new Error(`${q}분기 결정 코드와 결과 코드가 맞지 않습니다`);
+    nt.used.push(pickDec(d));nt.res.push(r);
+  }
+  teamBooks(nt);
+  nt.phase=nt.res.length>=nt.len?'final':'report';
+  return nt;
+}
+$('app').addEventListener('input',e=>{
+  if(MODE!=='team')return;const t=e.target;
+  if(t.id==='sin'){const v=clean(t.value);const m=$('smsg');
+    if(v.length>=codeLen(START_W)){try{const s=readStart(t.value);T.pendStart=s;if(T.team!=null&&T.team>=s.teams)T.team=null;tsave();renderTeam();$('tname')?.focus()}catch(err){m.className='msg err';m.textContent=err.message}}
+    else{m.className='msg';m.textContent='';if(T.pendStart){T.pendStart=null;tsave()}}}
+  if(t.id==='tname'){T.name=t.value.slice(0,16);tsave();const b=document.querySelector('[data-tact="join"]');if(b)b.disabled=!(T.pendStart&&T.team!=null&&T.name.trim())}
+  if(t.id==='hwhy'){T.hyp.why=t.value;tsave()}
+  if(t.id==='tnote'){T.note=t.value;tsave()}
+  if(t.id==='rin'){if(clean(t.value).length>=codeLen(RES_W))takeResult(t.value)}
+  if(t.dataset.dset==='price'||t.dataset.dset==='div'){T.form[t.dataset.dset]=+t.value;tsave();t.nextElementSibling.textContent=t.dataset.dset==='price'?won(+t.value):(+t.value*100)+'만 원'}
+  if(t.dataset.blank){const q=T.res.length;T.prac[q].vals[t.dataset.blank]=t.value;tsave()}
+  if(t.dataset.ablank){T.prac['y'+t.dataset.y].vals[t.dataset.ablank]=t.value;tsave()}
+});
+$('app').addEventListener('change',e=>{
+  if(MODE!=='team')return;const t=e.target;
+  if(t.dataset.dset==='price'||t.dataset.dset==='div'){renderTeam();return}
+  if(t.dataset.dset==='make'){const v=parseNum(t.value);if(v>=0){T.form.make=Math.min(40000,Math.floor(v/100)*100)}tsave();renderTeam();return}
+  if(t.hasAttribute('data-exp')){const v=parseNum(t.value);if(v>=0)T.expect=v;tsave();renderTeam();return}
+  if(t.dataset.dchk){T.form[t.dataset.dchk]=t.checked?1:0;tsave();renderTeam();return}
+});
+$('app').addEventListener('click',e=>{
+  if(MODE!=='team')return;const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tnum!=null){T.team=+b.dataset.tnum;tsave();renderTeam();return}
+  if(b.dataset.hyp){T.hyp.pick=b.dataset.hyp;tsave();renderTeam();return}
+  if(b.dataset.tview){T.view=b.dataset.tview;tsave();renderTeam();return}
+  if(b.dataset.tchart){T.chart=b.dataset.tchart;tsave();renderTeam();return}
+  if(b.dataset.hq){T.hq=+b.dataset.hq;tsave();renderTeam();return}
+  if(b.dataset.choice){T.form.choice=+b.dataset.choice;tsave();renderTeam();return}
+  if(b.dataset.dset&&b.dataset.v!=null){T.form[b.dataset.dset]=+b.dataset.v;tsave();renderTeam();return}
+  if(b.dataset.dstep){const k=b.dataset.dstep,by=+b.dataset.by;let v=T.form[k]+by;
+    if(k==='make')v=Math.max(0,Math.min(40000,v));if(k==='workers')v=Math.max(1,Math.min(15,v));if(k==='loan')v=Math.max(-30,Math.min(30,v));
+    T.form[k]=v;tsave();renderTeam();return}
+  if(b.dataset.level){const q=T.res.length;T.level=b.dataset.level;T.prac[q]={level:T.level,vals:T.prac[q]?.vals||{},checked:false,shown:false};tsave();renderTeam();return}
+  const a=b.dataset.tact;
+  if(a==='join'){const s=T.pendStart;Object.assign(T,s,{phase:'decide',used:[],res:[],drafts:{},form:null,prac:{}});delete T.pendStart;tdirty();tsave();renderTeam();window.scrollTo({top:0})}
+  if(a==='code'){const q=T.res.length+1,cond=conditions(T.gid,T.len,T.mask,q);const d=pickDec(T.form);
+    if(cond.events.some(x=>CHOICE.includes(x))&&!d.choice){alert('사건 카드를 먼저 고르세요');return}
+    if(!cond.events.some(x=>CHOICE.includes(x)))d.choice=0;
+    d.make=Math.max(0,Math.min(40000,Math.floor(d.make/100)*100));d.loan=Math.max(-30,Math.min(30,d.loan));
+    if(!yearEnd(q)){d.div=0;d.branch=0}
+    T.form={q,...d};
+    const code=decisionCode(T.gid,q,T.team,d);(T.drafts[q]=T.drafts[q]||[]).push({d,code});tsave();renderTeam()}
+  if(a==='fixdec'){const inp=$('din');takeResult(inp.dataset.for,inp.value)}
+  if(a==='check'||a==='show'){const P=T.prac[T.res.length];if(a==='check')P.checked=true;else P.shown=!P.shown;tsave();renderTeam()}
+  if(a==='acheck'||a==='ashow'){const A=T.prac['y'+b.dataset.y];if(a==='acheck')A.checked=true;else A.shown=!A.shown;tsave();renderTeam()}
+  if(a==='next'){T.phase='decide';T.view='main';tsave();renderTeam();window.scrollTo({top:0})}
+  if(a==='final'){T.phase='final';T.view='main';tsave();renderTeam()}
+  if(a==='recover'){const m=$('rmsg');try{const nt=recover($('rcv').value);if(T.res.length&&!confirm('지금 이 기기의 기록을 지우고 입력한 코드로 다시 만들까요?'))return;T=nt;tdirty();tsave();renderTeam()}catch(err){m.className='msg err';m.textContent=err.message}}
+  if(a==='reset'&&confirm('이 기기의 빵집 기록, 가설, 정리 글을 모두 지울까요?')){T=newT();tdirty();tsave();renderTeam()}
+  if(a==='copy'){const {st,recs}=tbooks();const lines=[`[섬마을 빵집 정리] ${T.name} (${T.team+1}팀), 판 ${T.gid}`,`가설: ${T.hyp.pick?HYP[T.hyp.pick]:'-'}${T.hyp.why?` (이유: ${T.hyp.why})`:''}`,
+    `결과: 누적 순이익 ${won(st.cum_net)}, 현금 ${won(st.cash)}, 빌린 돈 ${won(st.loan+st.emg)}, 판매 ${fmt(sum(recs.map(r=>r.sold+r.order)))}개`,`정리: ${T.note.trim()||'-'}`];copy(lines.join('\n'),$('tcopied'))}
+});
+$('app').addEventListener('keydown',e=>{if(MODE==='team'&&e.key==='Enter'&&e.target.id==='din'){takeResult(e.target.dataset.for,e.target.value)}});
+
+/* ================= 8. 시작 ================= */
+render();
+window.__bakery={conditions,schedule,prepare,market,settle,newGame,playQuarter,teamBooks,teacherBooks,substitute,recover,decisionCode,readDecision,resultCode,readResult,startCode,readStart,decisionCheck,newBakery,defDec,rand,
+  get G(){return G},get T(){return T}};
+}
+</script>
+</body>
+</html>
